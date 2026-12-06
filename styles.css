@@ -132,14 +132,14 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .hero{position:relative;overflow:hidden;margin:0 -40px;padding:0 40px}
 .hero-bg{
   position:absolute;inset:0;
-  background:url("https://images.pushsquare.com/960f4feee6d58/large.jpg") center 18%/cover no-repeat;
+  background:url("https://images.pushsquare.com/960f4feee6d58/large.jpg") center 18%/cover no-repeat, #1a0b2e;
   transform:scale(1.12);will-change:transform;
 }
 .hero-bg::after{
   content:"";position:absolute;inset:0;
   background:
-    linear-gradient(180deg,rgba(5,5,5,.55) 0%,rgba(5,5,5,.82) 58%,var(--bg) 100%),
-    linear-gradient(90deg,rgba(5,5,5,.88) 0%,rgba(5,5,5,.35) 55%,rgba(5,5,5,.15) 100%);
+    linear-gradient(180deg,rgba(5,5,5,.30) 0%,rgba(5,5,5,.45) 55%,var(--bg) 100%),
+    linear-gradient(90deg,rgba(5,5,5,.72) 0%,rgba(5,5,5,.22) 55%,rgba(5,5,5,.10) 100%);
 }
 .hero-inner{position:relative;z-index:2;padding:88px 0 72px;max-width:860px}
 .hero-kicker{
