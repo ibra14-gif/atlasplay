@@ -475,14 +475,14 @@ function renderLive() {
   body.innerHTML = rows.length ? rows.map(b => `
     <tr>
       <td><span class="code">${b.code}</span></td>
-      <td>${roomById(b.roomId).name}</td>
-      <td>${b.games.length ? b.games.map(g => gameById(g).title).join(", ") : "&mdash;"}</td>
-      <td>${fmtDate(b.date)} &middot; ${fmtHour(b.start)}&ndash;${fmtHour(b.start + b.duration)}</td>
+      <td>${roomName(b.roomId)}</td>
+      <td>${b.games.length ? b.games.map(id => esc(GAMES.find(g => g.id === id)?.title || id)).join(", ") : "&mdash;"}</td>
+      <td>${parseDateKey(b.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} &middot; ${fmtHour(b.start)}&ndash;${fmtHour(b.start + b.duration)}</td>
       <td><span class="status-pill status-${b.status}">${b.status}</span></td>
     </tr>`).join("") : `<tr><td colspan="5" class="empty-note">Belum ada reservasi yang terkonfirmasi.</td></tr>`;
 
   const items = rows.map(b =>
-    `<span><span class="live-dot">●</span> <b>${b.name}</b> — ${roomById(b.roomId).name} · ${fmtHour(b.start)}–${fmtHour(b.start + b.duration)} · ${b.status}</span>`);
+    `<span><span class="live-dot">●</span> <b>${b.name}</b> — ${roomName(b.roomId)} · ${fmtHour(b.start)}–${fmtHour(b.start + b.duration)} · ${b.status}</span>`);
   const vip5 = freeSlotsToday("vip-ps5");
   items.push(`<span>VIP PS5 tersisa <b>${vip5.free} slot</b> hari ini</span>`);
   items.push(`<span><b>GTA VI</b> — game paling banyak dipilih minggu ini</span>`);
