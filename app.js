@@ -43,7 +43,7 @@ const ROOMS = [
    - GTA VI rilis 19 Nov 2026 (33,7 jt kopi terjual); Ghost of Yōtei rilis 2 Okt 2025. */
 const GAMES = [
   { id: "spiderman2", title: "Marvel's Spider-Man 2", genre: "Aksi", console: "PS5", score: 90, badge: "hot", img: "https://cdn.awsli.com.br/600x1000/2293/2293972/produto/401982071/398f3ee953734017b5480369662a9725-3q0yvg9kwh.png", rooms: ["vip-ps5"], desc: "Peter & Miles — aksi open-world New York." },
-  { id: "gtavi", title: "Grand Theft Auto VI", genre: "Aksi", console: "PS5", score: 96, badge: "new", img: "https://images.pushsquare.com/960f4feee6d58/large.jpg", rooms: ["vip-ps5"], desc: "Game PS5 terlaris 2026 — Leonida, Lucia & Jason." },
+  { id: "gtavi", title: "Grand Theft Auto VI", genre: "Aksi", console: "PS5", score: 96, badge: "new", img: "https://raw.githubusercontent.com/ibra14-gif/atlasplay/main/assets/gtavi-cover.jpg", rooms: ["vip-ps5"], desc: "Game PS5 terlaris 2026 — Leonida, Lucia & Jason." },
   { id: "gow", title: "God of War Ragnarök", genre: "Aksi", console: "PS5 · PS4", score: 94, badge: null, img: "https://nsgames.org/wp-content/uploads/2024/11/God-of-War-Rangarok-PS5.jpg", rooms: ["vip-ps5", "vip-ps4"], desc: "Kratos & Atreus di dunia mitologi Nordik." },
   { id: "elden", title: "Elden Ring", genre: "Aksi", console: "PS5 · PS4", score: 96, badge: "hot", img: "https://ploen.social/media_proxy/111629472737437455/original", rooms: ["vip-ps5", "vip-ps4"], desc: "Soulslike epik di Lands Between." },
   { id: "yotei", title: "Ghost of Yōtei", genre: "Aksi", console: "PS5", score: 88, badge: "new", img: "https://storegamesuruguay.com/files/images/thumbs/productos_300x400_1737672379-ghost-of-ytei-ps5-pre-orden-0.webp", rooms: ["vip-ps5"], desc: "Samurai Atsu memburu Yōtei Six di Ezo." },
@@ -513,6 +513,33 @@ function initHeroScroll() {
   onScroll();
 }
 
+/* ---------- FAB menu: satu tombol bulat, menu bulat turun ke bawah ---------- */
+function initFabMenu() {
+  const menu = document.getElementById("fabMenu");
+  const btn = document.getElementById("fabBtn");
+  if (!menu || !btn) return;
+  const setOpen = (open) => {
+    menu.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Tutup menu navigasi" : "Buka menu navigasi");
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(!menu.classList.contains("open"));
+  });
+  menu.querySelectorAll(".fab-nav a").forEach(a => a.addEventListener("click", () => {
+    menu.querySelectorAll(".fab-nav a").forEach(x => x.classList.remove("active"));
+    a.classList.add("active");
+    setOpen(false);
+  }));
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOpen(false);
+  });
+}
+
 /* ---------- Init ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   seedBookings();
@@ -522,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderLive();
   renderHeroStats();
   initHeroScroll();
+  initFabMenu();
   updateHoursBadge();
   setInterval(updateHoursBadge, 60000);
 
