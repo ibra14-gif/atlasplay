@@ -132,7 +132,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .hero{position:relative;overflow:hidden;margin:0 -40px;padding:0 40px}
 .hero-bg{
   position:absolute;inset:0;
-  background:url("https://images.pushsquare.com/960f4feee6d58/large.jpg") center 18%/cover no-repeat, #1a0b2e;
+  background:url("https://raw.githubusercontent.com/ibra14-gif/atlasplay/main/assets/gtavi-hero.jpg") center 18%/cover no-repeat, #1a0b2e;
   transform:scale(1.12);will-change:transform;
 }
 .hero-bg::after{
