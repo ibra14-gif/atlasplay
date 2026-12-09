@@ -474,6 +474,7 @@ function updateHoursBadge() {
   const hour = now.getHours() + now.getMinutes() / 60;
   const open = h.close > 24 ? (hour >= h.open || hour < h.close - 24) : (hour >= h.open && hour < h.close);
   const badge = document.getElementById("hoursBadge");
+  if (!badge) return;
   badge.textContent = open
     ? `Buka sekarang · s.d. ${fmtHour(h.close)}${h.close > 24 ? " (esok)" : ""}`
     : `Tutup · buka ${fmtHour(h.open)}`;
@@ -685,84 +686,6 @@ function initFabMenu() {
 }
 
 
-/* ---------- Panel admin ---------- */
-const SUPERVISOR_USER = "supervisor";
-const SUPERVISOR_PASS = "atlas2026";
-const ACC_KEY = "atlasplay-admin-accounts";
-function loadAccounts() {
-  try {
-    const raw = localStorage.getItem(ACC_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch(e) {}
-  const seed = [{ user: "admin", pass: "atlas2026" }];
-  try { localStorage.setItem(ACC_KEY, JSON.stringify(seed)); } catch(e) {}
-  return seed;
-}
-function saveAccounts(list) { try { localStorage.setItem(ACC_KEY, JSON.stringify(list)); } catch(e) {} }
-function currentRole() { try { return sessionStorage.getItem("atlasplay-role"); } catch(e) { return null; } }
-function isAdmin() { return !!currentRole(); }
-function renderAdmin() {
-  const login = document.getElementById("adminLogin");
-  const panel = document.getElementById("adminPanel");
-  if (!login || !panel) return;
-  login.hidden = isAdmin();
-  panel.hidden = !isAdmin();
-  if (!isAdmin()) return;
-  const accBox = document.getElementById("accountBox");
-  if (currentRole() === "supervisor") {
-    const accounts = loadAccounts();
-    accBox.innerHTML = `<div class="admin-card"><b>Kelola akun admin</b>
-      ${accounts.map(a => `<p>${esc(a.user)} <button class="btn btn-danger btn-sm" type="button" data-del-acc="${esc(a.user)}">Hapus</button></p>`).join("") || "<p>Belum ada akun admin.</p>"}
-      <div class="admin-actions">
-        <input type="text" id="newAdminUser" placeholder="Username admin baru">
-        <input type="text" id="newAdminPass" placeholder="Password">
-        <button class="btn btn-gradient btn-sm" type="button" id="addAdminBtn">Buat akun admin</button>
-      </div><p class="hint" id="accHint"></p></div>`;
-    accBox.querySelectorAll("[data-del-acc]").forEach(btn => btn.addEventListener("click", () => {
-      saveAccounts(loadAccounts().filter(a => a.user !== btn.dataset.delAcc)); renderAdmin();
-    }));
-    document.getElementById("addAdminBtn").addEventListener("click", () => {
-      const u = document.getElementById("newAdminUser").value.trim();
-      const p = document.getElementById("newAdminPass").value;
-      const accounts = loadAccounts();
-      if (!u || !p) { document.getElementById("accHint").textContent = "Username dan password wajib diisi."; return; }
-      if (u === SUPERVISOR_USER || accounts.some(a => a.user === u)) { document.getElementById("accHint").textContent = "Username sudah dipakai."; return; }
-      accounts.push({ user: u, pass: p }); saveAccounts(accounts); renderAdmin();
-    });
-  } else accBox.innerHTML = "";
-  const list = loadBookings().slice().sort((a,b) => b.createdAt - a.createdAt);
-  const box = document.getElementById("adminList");
-  if (!list.length) { box.innerHTML = `<p class="empty-note">Belum ada reservasi masuk.</p>`; return; }
-  box.innerHTML = list.map(b => {
-    const room = ROOMS.find(r => r.id === b.roomId);
-    const dpAmount = b.dp ? Math.round(b.total/2/1000)*1000 : 0;
-    return `<article class="admin-card">
-      <div class="admin-card-head"><b>${esc(b.name)} <span class="code">${b.code}</span></b>
-      <span class="status-pill status-${b.status}">${b.status}</span></div>
-      <p>${room ? room.name : b.roomId}${b.vipRoom ? " · VIP " + b.vipRoom : ""} · ${parseDateKey(b.date).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${fmtHour(b.start)}–${fmtHour(b.start+b.duration)} (${b.duration} jam)</p>
-      <p>No. HP ${esc(b.phone)} · ${esc(b.member)} · Game: ${b.games.length ? b.games.map(id => esc(GAMES.find(g=>g.id===id)?.title || id)).join(", ") : "—"}</p>
-      <p>Total ${fmtIDR(b.total)} · DP ${b.dp ? fmtIDR(dpAmount) : "tanpa DP"} · Status DP: <b>${b.dpStatus}</b>${b.dpFile ? " · Bukti: " + esc(b.dpFile) : ""}</p>
-      <div class="admin-actions">
-        ${b.dp && b.dpStatus === "Menunggu Verifikasi" ? `<button class="btn btn-gradient btn-sm" type="button" data-dp="Terverifikasi" data-code="${b.code}">Verifikasi DP</button>
-        <button class="btn btn-danger btn-sm" type="button" data-dp="Ditolak" data-code="${b.code}">Tolak DP</button>` : ""}
-        <label>Status reservasi
-          <select data-status="${b.code}">
-            ${["Terkonfirmasi","Berlangsung","Selesai","Dibatalkan","Dilepas"].map(x => `<option ${x===b.status?"selected":""}>${x}</option>`).join("")}
-          </select>
-        </label>
-      </div>
-    </article>`;
-  }).join("");
-  box.querySelectorAll("[data-dp]").forEach(btn => btn.addEventListener("click", () => {
-    const all = loadBookings(); const b = all.find(x => x.code === btn.dataset.code);
-    if (b) { b.dpStatus = btn.dataset.dp; saveBookings(all); renderAdmin(); renderLive(); }
-  }));
-  box.querySelectorAll("[data-status]").forEach(sel => sel.addEventListener("change", () => {
-    const all = loadBookings(); const b = all.find(x => x.code === sel.dataset.status);
-    if (b) { b.status = sel.value; saveBookings(all); renderAdmin(); renderLive(); renderRooms(); }
-  }));
-}
-
 /* ---------- Init ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   seedBookings();
@@ -775,24 +698,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initFabMenu();
   updateHoursBadge();
   setInterval(updateHoursBadge, 60000);
-  document.getElementById("adminLoginBtn").addEventListener("click", () => {
-    const u = document.getElementById("adminUser").value.trim();
-    const p = document.getElementById("adminPass").value;
-    const acc = loadAccounts().find(a => a.user === u && a.pass === p);
-    if (u === SUPERVISOR_USER && p === SUPERVISOR_PASS) {
-      sessionStorage.setItem("atlasplay-role", "supervisor");
-      document.getElementById("adminLoginHint").textContent = "";
-    } else if (acc) {
-      sessionStorage.setItem("atlasplay-role", "admin");
-      document.getElementById("adminLoginHint").textContent = "";
-    } else {
-      document.getElementById("adminLoginHint").textContent = "Username atau password salah.";
-    }
-    renderAdmin();
-  });
-  document.getElementById("adminLogout").addEventListener("click", () => { sessionStorage.removeItem("atlasplay-role"); renderAdmin(); });
-  document.getElementById("adminRefresh").addEventListener("click", renderAdmin);
-  renderAdmin();
   fetchLiveSheet();
   setInterval(fetchLiveSheet, 5 * 60 * 1000);
 

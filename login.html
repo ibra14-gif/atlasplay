@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Staf | AtlasPlay</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body><div class="main staff-main">
+<header class="topbar"><div class="topbar-inner">
+<a href="index.html" class="brand"><span class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></span></a>
+<div class="topbar-right"><a href="index.html" class="btn btn-ghost btn-sm">Kembali</a></div></div></header>
+
+<section class="section"><div class="section-head"><p class="eyebrow">Khusus staf Atlas</p>
+<h2>LOGIN <span class="grad-text">STAF</span></h2>
+<p class="section-sub">Masuk sebagai admin atau supervisor.</p></div>
+<div class="admin-box" id="adminLogin">
+<div class="field"><label for="loginUser">Username</label><input type="text" id="loginUser" autocomplete="username"></div>
+<div class="field"><label for="loginPass">Password</label><input type="password" id="loginPass" autocomplete="current-password"></div>
+<p class="hint" id="loginHint"></p>
+<button class="btn btn-gradient" type="button" id="loginBtn">Masuk</button>
+</div></section></div>
+<script src="staff.js"></script>
+<script>
+document.getElementById("loginBtn").addEventListener("click", doLogin);
+document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+</script></body></html>
