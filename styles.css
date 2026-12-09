@@ -605,3 +605,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .slot-cell.taken{background:rgba(255,0,168,.55)}
 .slot-cell.now{outline:2px solid #fff;outline-offset:1px}
 .slot-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:6px}
+
+.social-icons{display:flex;gap:12px;margin:14px 0}
+.social-icons a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--cyan);border:1px solid rgba(0,217,255,.45);background:linear-gradient(145deg,rgba(0,217,255,.12),rgba(122,60,255,.16),rgba(255,0,168,.10));transition:transform .2s,border-color .2s,color .2s}
+.social-icons a:hover{transform:translateY(-2px);border-color:var(--cyan);color:#fff;text-decoration:none}
