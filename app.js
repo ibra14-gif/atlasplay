@@ -59,8 +59,8 @@ const GAMES = [
 /* Jam operasional (SKPL + IG Atlas):
    Senin–Jumat 16.00–00.00, Sabtu–Minggu 09.00–02.00 (esok hari). */
 function hoursFor(date) {
-  const day = date.getDay(); // 0 Minggu, 6 Sabtu
-  return (day === 0 || day === 6) ? { open: 9, close: 26 } : { open: 16, close: 24 };
+  // Jadwal asli Atlas (spreadsheet reservasi): setiap hari 09.00-02.00.
+  return { open: 9, close: 26 };
 }
 function fmtHour(h) {
   const hh = ((h % 24) + 24) % 24;
@@ -465,9 +465,92 @@ function updateHoursBadge() {
   badge.classList.toggle("closed", !open);
 }
 
+
+/* ---------- Data live spreadsheet reservasi Atlas ---------- */
+const SHEET_ID = "160dVC-nxSzZU6m-SwUZdFSP8IguRb6QP76S5xN8zgbw";
+let liveSheet = null; // {rooms:7, occupied:[{room,hour}], fetchedAt}
+
+function sheetNameFor(d) {
+  const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
+  return hari + " " + d.getDate() + "/" + (d.getMonth() + 1);
+}
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (c !== "\r") cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+async function fetchLiveSheet() {
+  try {
+    const now = new Date();
+    // Lewat tengah malam s.d. 02.00 masih jadwal hari sebelumnya.
+    const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
+    const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+      "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(sheetNameFor(d)) + "&_=" + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const rows = parseCSV(await res.text());
+    const occupied = [];
+    rows.forEach((r, ri) => {
+      const starts = ri < 20 ? [7, 14, 21] : [0, 7, 14, 21];
+      starts.forEach((col, bi) => {
+        const t = (r[col] || "").trim();
+        const name = (r[col + 4] || "").trim();
+        const m = t.match(/^(\d{1,2}):00$/);
+        if (!m || !name) return;
+        let hour = Number(m[1]); if (hour < 9) hour += 24;
+        const room = (ri < 20 ? 0 : 3) + bi + 1;
+        if (!occupied.some(o => o.room === room && o.hour === hour))
+          occupied.push({ room, hour });
+      });
+    });
+    liveSheet = { rooms: 7, occupied, fetchedAt: new Date() };
+    renderLive(); renderHeroStats(); renderRooms();
+  } catch (e) { /* tetap pakai data lokal */ }
+}
+function liveSummary() {
+  if (!liveSheet) return null;
+  const now = new Date();
+  let cur = now.getHours(); if (cur < 2) cur += 24;
+  const occNow = liveSheet.occupied.filter(o => o.hour === cur).length;
+  const freeRemaining = liveSheet.rooms * Math.max(0, 26 - Math.max(cur + 1, 9)) -
+    liveSheet.occupied.filter(o => o.hour > cur).length;
+  return { occNow, freeNow: liveSheet.rooms - occNow, freeRemaining };
+}
+
 /* ---------- Render: reservasi live + ticker ---------- */
 function renderLive() {
   const body = document.getElementById("liveTable");
+  if (liveSheet) {
+    const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
+    const rows = liveSheet.occupied.filter(o => o.hour >= cur)
+      .sort((a, b) => a.hour - b.hour || a.room - b.room).slice(0, 8);
+    body.innerHTML = rows.length ? rows.map(o => `
+    <tr>
+      <td><span class="code">VIP-${o.room}</span></td>
+      <td>Ruangan VIP ${o.room}</td>
+      <td>&mdash;</td>
+      <td>Hari ini &middot; ${fmtHour(o.hour)}&ndash;${fmtHour(o.hour + 1)}</td>
+      <td><span class="status-pill status-Berlangsung">${o.hour === cur ? "Berlangsung" : "Terisi"}</span></td>
+    </tr>`).join("") : `<tr><td colspan="5" class="empty-note">Semua ruangan VIP masih kosong hari ini.</td></tr>`;
+    const sum = liveSummary();
+    const items = [
+      `<span><span class="live-dot">●</span> <b>${sum.freeNow} dari 7 ruangan VIP</b> tersedia sekarang</span>`,
+      `<span>Sisa <b>${sum.freeRemaining} slot</b> VIP hari ini</span>`,
+      `<span>Data langsung dari jadwal reservasi Atlas</span>`,
+      `<span><b>GTA VI</b> — game paling banyak dipilih minggu ini</span>`,
+    ];
+    const track = document.getElementById("tickerTrack");
+    track.innerHTML = (items.join("") + items.join(""));
+    return;
+  }
   const rows = loadBookings()
     .filter(b => ["Terkonfirmasi", "Berlangsung"].includes(b.status))
     .sort((a, b) => (a.date + a.start) < (b.date + b.start) ? -1 : 1)
@@ -492,6 +575,16 @@ function renderLive() {
 }
 
 function renderHeroStats() {
+  const sum = liveSummary();
+  if (sum) {
+    const stat = document.getElementById("statFree");
+    const live = document.getElementById("heroLiveCount");
+    if (stat) stat.textContent = sum.freeRemaining;
+    if (live) live.textContent = sum.freeNow > 0
+      ? `${sum.freeNow} dari 7 ruangan VIP tersedia sekarang`
+      : "Semua ruangan VIP terisi sekarang";
+    return;
+  }
   const vip4 = freeSlotsToday("vip-ps4");
   const vip5 = freeSlotsToday("vip-ps5");
   const total = vip4.free + vip5.free;
@@ -552,6 +645,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initFabMenu();
   updateHoursBadge();
   setInterval(updateHoursBadge, 60000);
+  fetchLiveSheet();
+  setInterval(fetchLiveSheet, 5 * 60 * 1000);
 
   // Select ruangan
   const selRoom = document.getElementById("selRoom");
