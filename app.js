@@ -684,6 +684,51 @@ function initFabMenu() {
   });
 }
 
+
+/* ---------- Panel admin ---------- */
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "atlas2026";
+function isAdmin() { try { return sessionStorage.getItem("atlasplay-admin") === "1"; } catch(e) { return false; } }
+function renderAdmin() {
+  const login = document.getElementById("adminLogin");
+  const panel = document.getElementById("adminPanel");
+  if (!login || !panel) return;
+  login.hidden = isAdmin();
+  panel.hidden = !isAdmin();
+  if (!isAdmin()) return;
+  const list = loadBookings().slice().sort((a,b) => b.createdAt - a.createdAt);
+  const box = document.getElementById("adminList");
+  if (!list.length) { box.innerHTML = `<p class="empty-note">Belum ada reservasi masuk.</p>`; return; }
+  box.innerHTML = list.map(b => {
+    const room = ROOMS.find(r => r.id === b.roomId);
+    const dpAmount = b.dp ? Math.round(b.total/2/1000)*1000 : 0;
+    return `<article class="admin-card">
+      <div class="admin-card-head"><b>${esc(b.name)} <span class="code">${b.code}</span></b>
+      <span class="status-pill status-${b.status}">${b.status}</span></div>
+      <p>${room ? room.name : b.roomId}${b.vipRoom ? " · VIP " + b.vipRoom : ""} · ${parseDateKey(b.date).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${fmtHour(b.start)}–${fmtHour(b.start+b.duration)} (${b.duration} jam)</p>
+      <p>No. HP ${esc(b.phone)} · ${esc(b.member)} · Game: ${b.games.length ? b.games.map(id => esc(GAMES.find(g=>g.id===id)?.title || id)).join(", ") : "—"}</p>
+      <p>Total ${fmtIDR(b.total)} · DP ${b.dp ? fmtIDR(dpAmount) : "tanpa DP"} · Status DP: <b>${b.dpStatus}</b>${b.dpFile ? " · Bukti: " + esc(b.dpFile) : ""}</p>
+      <div class="admin-actions">
+        ${b.dp && b.dpStatus === "Menunggu Verifikasi" ? `<button class="btn btn-gradient btn-sm" type="button" data-dp="Terverifikasi" data-code="${b.code}">Verifikasi DP</button>
+        <button class="btn btn-danger btn-sm" type="button" data-dp="Ditolak" data-code="${b.code}">Tolak DP</button>` : ""}
+        <label>Status reservasi
+          <select data-status="${b.code}">
+            ${["Terkonfirmasi","Berlangsung","Selesai","Dibatalkan","Dilepas"].map(x => `<option ${x===b.status?"selected":""}>${x}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+    </article>`;
+  }).join("");
+  box.querySelectorAll("[data-dp]").forEach(btn => btn.addEventListener("click", () => {
+    const all = loadBookings(); const b = all.find(x => x.code === btn.dataset.code);
+    if (b) { b.dpStatus = btn.dataset.dp; saveBookings(all); renderAdmin(); renderLive(); }
+  }));
+  box.querySelectorAll("[data-status]").forEach(sel => sel.addEventListener("change", () => {
+    const all = loadBookings(); const b = all.find(x => x.code === sel.dataset.status);
+    if (b) { b.status = sel.value; saveBookings(all); renderAdmin(); renderLive(); renderRooms(); }
+  }));
+}
+
 /* ---------- Init ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   seedBookings();
@@ -696,6 +741,20 @@ document.addEventListener("DOMContentLoaded", () => {
   initFabMenu();
   updateHoursBadge();
   setInterval(updateHoursBadge, 60000);
+  document.getElementById("adminLoginBtn").addEventListener("click", () => {
+    const u = document.getElementById("adminUser").value.trim();
+    const p = document.getElementById("adminPass").value;
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      sessionStorage.setItem("atlasplay-admin", "1");
+      document.getElementById("adminLoginHint").textContent = "";
+    } else {
+      document.getElementById("adminLoginHint").textContent = "Username atau password salah.";
+    }
+    renderAdmin();
+  });
+  document.getElementById("adminLogout").addEventListener("click", () => { sessionStorage.removeItem("atlasplay-admin"); renderAdmin(); });
+  document.getElementById("adminRefresh").addEventListener("click", renderAdmin);
+  renderAdmin();
   fetchLiveSheet();
   setInterval(fetchLiveSheet, 5 * 60 * 1000);
 

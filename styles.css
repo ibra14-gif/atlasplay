@@ -617,3 +617,12 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .social-icons{display:flex;gap:12px;margin:14px 0}
 .social-icons a{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--cyan);border:1px solid rgba(0,217,255,.45);background:linear-gradient(145deg,rgba(0,217,255,.12),rgba(122,60,255,.16),rgba(255,0,168,.10));transition:transform .2s,border-color .2s,color .2s}
 .social-icons a:hover{transform:translateY(-2px);border-color:var(--cyan);color:#fff;text-decoration:none}
+
+.admin-box{border:1px solid var(--border);border-radius:16px;padding:24px;background:#0b0b16;max-width:860px}
+.admin-box .field{margin-bottom:14px}
+.admin-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.admin-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.admin-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.admin-card p{color:var(--muted);font-size:14px;margin-bottom:6px}
+.admin-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.admin-actions select{margin-left:8px}

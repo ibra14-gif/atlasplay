@@ -312,6 +312,26 @@
         <div id="lookupResult"></div>
       </section>
 
+      <!-- ADMIN -->
+      <section class="section" id="admin">
+        <p class="watermark" aria-hidden="true">Admin</p>
+        <div class="section-head">
+          <p class="eyebrow">Khusus staf Atlas</p>
+          <h2>PANEL <span class="grad-text">ADMIN</span></h2>
+          <p class="section-sub">Cek reservasi yang masuk, verifikasi pembayaran DP, dan ubah status reservasi.</p>
+        </div>
+        <div id="adminLogin" class="admin-box">
+          <div class="field"><label for="adminUser">Username</label><input type="text" id="adminUser" autocomplete="username"></div>
+          <div class="field"><label for="adminPass">Password</label><input type="password" id="adminPass" autocomplete="current-password"></div>
+          <p class="hint" id="adminLoginHint"></p>
+          <button class="btn btn-gradient" type="button" id="adminLoginBtn">Masuk sebagai Admin</button>
+        </div>
+        <div id="adminPanel" class="admin-box" hidden>
+          <div class="admin-bar"><b>Reservasi masuk</b><span><button class="btn btn-ghost btn-sm" type="button" id="adminRefresh">Muat ulang</button> <button class="btn btn-ghost btn-sm" type="button" id="adminLogout">Keluar</button></span></div>
+          <div id="adminList"></div>
+        </div>
+      </section>
+
     </main>
 
     <footer class="footer">
