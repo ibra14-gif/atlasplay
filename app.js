@@ -755,7 +755,25 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("toStep3").addEventListener("click", () => { if (validStep2()) goStep(3); });
   document.getElementById("backStep2").addEventListener("click", () => goStep(2));
   document.getElementById("submitBooking").addEventListener("click", submitBooking);
-  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  document.getElementById("printBtn").addEventListener("click", () => {
+    const receipt = document.querySelector("#doneDetail .receipt");
+    if (!receipt) { window.print(); return; }
+    const w = window.open("", "_blank");
+    if (!w) { window.print(); return; }
+    w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<title>Bukti Reservasi ${document.getElementById("doneCode").textContent}</title>
+<style>
+@page{margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0}
+.receipt{max-width:520px;margin:0 auto;border:1px solid #000;border-radius:8px;padding:22px 26px}
+.receipt-head{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px dashed #000}
+.receipt-head b{font-size:18px;letter-spacing:.04em}.receipt-head span{color:#333;font-size:13px}
+.summary-row{display:flex;justify-content:space-between;gap:24px;border-bottom:1px solid #ddd;padding:7px 0;font-size:14px}
+.summary-row span{color:#333}.summary-row b{text-align:right}
+.receipt-note{color:#333;font-size:13px;line-height:1.6;margin:14px 0 0}
+</style></head><body>${receipt.outerHTML}
+<script>window.onload=()=>window.print()<\/script></body></html>`);
+    w.document.close();
+  });
   document.getElementById("newBookingBtn").addEventListener("click", () => {
     state.start = null; state.games = new Set(); state.dpFileName = "";
     document.getElementById("dpFileLabel").textContent = "Unggah bukti pembayaran DP (JPG/PNG, maks 5 MB)";
