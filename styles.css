@@ -37,6 +37,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
+  overflow-x:hidden;
   margin:0;background:var(--bg);color:var(--text);
   font-family:var(--font-body);font-size:16px;line-height:1.6;
   -webkit-font-smoothing:antialiased;
@@ -154,7 +155,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .btn-danger{background:var(--red)}
 
 /* ---------- Hero: full-bleed artwork + pernyataan raksasa ---------- */
-.hero{position:relative;overflow:hidden;margin:0 -40px;padding:0 40px}
+.hero{position:relative;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);padding:0 max(40px,calc((100vw - 1400px)/2 + 40px))}
 .hero-bg{
   position:absolute;inset:0;
   background:url("https://raw.githubusercontent.com/ibra14-gif/atlasplay/main/assets/gtavi-hero.jpg") center 18%/cover no-repeat, #1a0b2e;
@@ -190,7 +191,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 
 /* ---------- Ticker live ---------- */
 .ticker{
-  margin:0 -40px;overflow:hidden;white-space:nowrap;
+  width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;white-space:nowrap;
   border-top:1px solid var(--border);border-bottom:1px solid var(--border);
   background:#08080f;padding:11px 0;
 }
@@ -541,8 +542,8 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
   .brand-text small{display:none}
   .main{padding:0 24px}
   .topbar{margin:0 -24px;padding:0 24px}
-  .hero{margin:0 -24px;padding:0 24px}
-  .ticker{margin:0 -24px}
+  .hero{padding:0 24px}
+  
   .hero h1{font-size:52px}
   .room-grid{grid-template-columns:1fr 1fr}
   .game-grid{grid-template-columns:repeat(3,1fr)}
@@ -567,8 +568,8 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 @media (max-width:640px){
   .main{padding:0 18px}
   .topbar{margin:0 -18px;padding:0 18px}
-  .hero{margin:0 -18px;padding:0 18px}
-  .ticker{margin:0 -18px}
+  .hero{padding:0 18px}
+  
   .topbar-search input{font-size:14px}
   .hero-inner{padding:56px 0}
   .hero h1{font-size:44px}
