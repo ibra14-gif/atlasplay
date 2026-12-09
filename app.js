@@ -398,13 +398,24 @@ function submitBooking() {
   renderLive();
   renderHeroStats();
   document.getElementById("doneCode").textContent = booking.code;
+  const dpAmount = booking.dp ? Math.round(booking.total / 2 / 1000) * 1000 : 0;
   document.getElementById("doneDetail").innerHTML = `
-    <div class="summary-card" style="text-align:left;max-width:520px;margin:0 auto">
-      <div class="summary-row"><span>Ruangan</span><b>${room.name}</b></div>
+    <div class="summary-card receipt" style="text-align:left;max-width:520px;margin:0 auto">
+      <div class="receipt-head"><b>ATLAS HAPPY GAMING</b><span>Bukti Reservasi VIP</span></div>
+      <div class="summary-row"><span>Kode reservasi</span><b>${booking.code}</b></div>
+      <div class="summary-row"><span>Nama</span><b>${esc(booking.name)}</b></div>
+      <div class="summary-row"><span>No. HP</span><b>${esc(booking.phone)}</b></div>
+      <div class="summary-row"><span>Status member</span><b>${esc(booking.member)}</b></div>
+      <div class="summary-row"><span>Ruangan</span><b>${room.name} · VIP ${booking.vipRoom}</b></div>
       <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(booking.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
-      <div class="summary-row"><span>Jam</span><b>${fmtHour(booking.start)} – ${fmtHour(booking.start + booking.duration)}</b></div>
+      <div class="summary-row"><span>Jam</span><b>${fmtHour(booking.start)} – ${fmtHour(booking.start + booking.duration)} (${booking.duration} jam)</b></div>
+      <div class="summary-row"><span>Game</span><b>${booking.games.length ? booking.games.map(id => esc(GAMES.find(g => g.id === id)?.title || id)).join(", ") : "—"}</b></div>
       <div class="summary-row"><span>Total biaya</span><b>${fmtIDR(booking.total)}</b></div>
+      <div class="summary-row"><span>DP (50%)</span><b>${booking.dp ? fmtIDR(dpAmount) : "Tanpa DP"}</b></div>
+      <div class="summary-row"><span>Sisa bayar di tempat</span><b>${fmtIDR(booking.total - dpAmount)}</b></div>
       <div class="summary-row"><span>Status DP</span><b>${booking.dpStatus}</b></div>
+      <div class="summary-row"><span>Status reservasi</span><b>${booking.status}</b></div>
+      <p class="receipt-note">Tunjukkan kode ini ke kasir saat check-in. Pembatalan/perubahan maksimal 60 menit sebelum jam mulai. Reservasi ber-DP yang tidak hadir 15 menit setelah jam mulai dilepas otomatis.<br>WhatsApp Admin: 0818-0655-5888 · Jl. Candi Gebang No. 8, Yogyakarta · Buka setiap hari 09.00–02.00</p>
     </div>`;
   document.querySelectorAll("#steps li").forEach(li => li.classList.add("done"));
   document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));

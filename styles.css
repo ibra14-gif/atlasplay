@@ -520,14 +520,22 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 /* ---------- Bottom tab bar (mobile) ---------- */
 .tabbar{display:none}
 
-/* ---------- Print ---------- */
+/* ---------- Print: hanya bukti reservasi ---------- */
+.receipt-head{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px dashed var(--border)}
+.receipt-head span{color:var(--muted);font-size:13px}
+.receipt-note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:14px}
 @media print{
-  .sidebar,.topbar,.hero,.ticker,.tabbar,#ruangan,#game,#live,#cara,#arena,.footer,.wizard-foot{display:none !important}
-  .app{display:block}
-  .main{max-width:none;padding:0}
-  body{background:#fff;color:#000}
-  .wizard{border:1px solid #000}
-  .done-card{color:#000}
+  @page{margin:14mm}
+  body{background:#fff !important;color:#000}
+  body *{visibility:hidden}
+  .done-card,.done-card *{visibility:visible}
+  .done-card{position:absolute;inset:0 auto auto 0;width:100%;color:#000;text-align:center;padding:0}
+  .done-actions{display:none !important}
+  .done-card .summary-card{border:1px solid #000;border-radius:8px;padding:20px 24px;background:#fff}
+  .done-card .summary-row{border-bottom:1px solid #ddd;padding:7px 0}
+  .done-card .receipt-head{border-bottom:1px dashed #000}
+  .done-card .receipt-head span,.done-card .receipt-note{color:#333}
+  .code-big{color:#000;letter-spacing:.08em}
 }
 
 /* ---------- Responsive ---------- */
