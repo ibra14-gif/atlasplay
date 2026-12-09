@@ -640,3 +640,16 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .admin-actions select{background:#05050c;border:1px solid var(--border);border-radius:10px;color:#fff;padding:9px 12px}
 
 .staff-main{max-width:980px;margin:0 auto;padding:0 20px}
+
+/* Halaman staf: login, admin, supervisor */
+.staff-main .section{padding-top:36px}
+.staff-main .admin-box{max-width:none;width:100%}
+.staff-main input[type="text"],.staff-main input[type="password"]{background:#05050c;border:1px solid var(--border);border-radius:12px;color:#fff;padding:13px 16px;font-size:15px}
+.staff-main input::placeholder{color:var(--muted)}
+.staff-main input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,217,255,.18)}
+.staff-main .field input{width:100%}
+.staff-main .admin-actions input{flex:1;min-width:180px}
+.staff-main .admin-card{margin-bottom:16px}
+.staff-main .admin-card p{display:flex;align-items:center;gap:12px}
+.staff-main select{background:#05050c;border:1px solid var(--border);border-radius:10px;color:#fff;padding:9px 12px}
+.staff-main .topbar{position:static;background:transparent;border-bottom:1px solid var(--border)}
