@@ -686,9 +686,21 @@ function initFabMenu() {
 
 
 /* ---------- Panel admin ---------- */
-const ADMIN_USER = "admin";
-const ADMIN_PASS = "atlas2026";
-function isAdmin() { try { return sessionStorage.getItem("atlasplay-admin") === "1"; } catch(e) { return false; } }
+const SUPERVISOR_USER = "supervisor";
+const SUPERVISOR_PASS = "atlas2026";
+const ACC_KEY = "atlasplay-admin-accounts";
+function loadAccounts() {
+  try {
+    const raw = localStorage.getItem(ACC_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  const seed = [{ user: "admin", pass: "atlas2026" }];
+  try { localStorage.setItem(ACC_KEY, JSON.stringify(seed)); } catch(e) {}
+  return seed;
+}
+function saveAccounts(list) { try { localStorage.setItem(ACC_KEY, JSON.stringify(list)); } catch(e) {} }
+function currentRole() { try { return sessionStorage.getItem("atlasplay-role"); } catch(e) { return null; } }
+function isAdmin() { return !!currentRole(); }
 function renderAdmin() {
   const login = document.getElementById("adminLogin");
   const panel = document.getElementById("adminPanel");
@@ -696,6 +708,28 @@ function renderAdmin() {
   login.hidden = isAdmin();
   panel.hidden = !isAdmin();
   if (!isAdmin()) return;
+  const accBox = document.getElementById("accountBox");
+  if (currentRole() === "supervisor") {
+    const accounts = loadAccounts();
+    accBox.innerHTML = `<div class="admin-card"><b>Kelola akun admin</b>
+      ${accounts.map(a => `<p>${esc(a.user)} <button class="btn btn-danger btn-sm" type="button" data-del-acc="${esc(a.user)}">Hapus</button></p>`).join("") || "<p>Belum ada akun admin.</p>"}
+      <div class="admin-actions">
+        <input type="text" id="newAdminUser" placeholder="Username admin baru">
+        <input type="text" id="newAdminPass" placeholder="Password">
+        <button class="btn btn-gradient btn-sm" type="button" id="addAdminBtn">Buat akun admin</button>
+      </div><p class="hint" id="accHint"></p></div>`;
+    accBox.querySelectorAll("[data-del-acc]").forEach(btn => btn.addEventListener("click", () => {
+      saveAccounts(loadAccounts().filter(a => a.user !== btn.dataset.delAcc)); renderAdmin();
+    }));
+    document.getElementById("addAdminBtn").addEventListener("click", () => {
+      const u = document.getElementById("newAdminUser").value.trim();
+      const p = document.getElementById("newAdminPass").value;
+      const accounts = loadAccounts();
+      if (!u || !p) { document.getElementById("accHint").textContent = "Username dan password wajib diisi."; return; }
+      if (u === SUPERVISOR_USER || accounts.some(a => a.user === u)) { document.getElementById("accHint").textContent = "Username sudah dipakai."; return; }
+      accounts.push({ user: u, pass: p }); saveAccounts(accounts); renderAdmin();
+    });
+  } else accBox.innerHTML = "";
   const list = loadBookings().slice().sort((a,b) => b.createdAt - a.createdAt);
   const box = document.getElementById("adminList");
   if (!list.length) { box.innerHTML = `<p class="empty-note">Belum ada reservasi masuk.</p>`; return; }
@@ -744,15 +778,19 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("adminLoginBtn").addEventListener("click", () => {
     const u = document.getElementById("adminUser").value.trim();
     const p = document.getElementById("adminPass").value;
-    if (u === ADMIN_USER && p === ADMIN_PASS) {
-      sessionStorage.setItem("atlasplay-admin", "1");
+    const acc = loadAccounts().find(a => a.user === u && a.pass === p);
+    if (u === SUPERVISOR_USER && p === SUPERVISOR_PASS) {
+      sessionStorage.setItem("atlasplay-role", "supervisor");
+      document.getElementById("adminLoginHint").textContent = "";
+    } else if (acc) {
+      sessionStorage.setItem("atlasplay-role", "admin");
       document.getElementById("adminLoginHint").textContent = "";
     } else {
       document.getElementById("adminLoginHint").textContent = "Username atau password salah.";
     }
     renderAdmin();
   });
-  document.getElementById("adminLogout").addEventListener("click", () => { sessionStorage.removeItem("atlasplay-admin"); renderAdmin(); });
+  document.getElementById("adminLogout").addEventListener("click", () => { sessionStorage.removeItem("atlasplay-role"); renderAdmin(); });
   document.getElementById("adminRefresh").addEventListener("click", renderAdmin);
   renderAdmin();
   fetchLiveSheet();

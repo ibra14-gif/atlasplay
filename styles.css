@@ -626,3 +626,15 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .admin-card p{color:var(--muted);font-size:14px;margin-bottom:6px}
 .admin-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .admin-actions select{margin-left:8px}
+
+/* Panel admin & supervisor */
+#admin .admin-box{border-radius:20px;background:linear-gradient(160deg,#0d0d1c,#08080f);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#adminLogin{max-width:480px}
+#admin input[type="text"],#admin input[type="password"]{width:100%;background:#05050c;border:1px solid var(--border);border-radius:12px;color:var(--text,#fff);padding:13px 16px;font-size:15px}
+#admin input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,217,255,.18)}
+#adminLogin .btn{width:100%}
+.admin-bar b{font-size:18px;text-transform:uppercase;letter-spacing:.05em}
+.admin-card{background:rgba(255,255,255,.025)}
+.admin-card>b{display:block;font-size:16px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
+.admin-actions input{flex:1;min-width:160px;width:auto !important}
+.admin-actions select{background:#05050c;border:1px solid var(--border);border-radius:10px;color:#fff;padding:9px 12px}
