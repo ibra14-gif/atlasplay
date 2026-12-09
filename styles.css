@@ -588,3 +588,20 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
   .bento{grid-template-columns:1fr}
   .bento-big{grid-column:span 1;min-height:320px}
 }
+
+/* ---------- Status ruangan VIP live ---------- */
+.vip-live-title{margin:44px 0 18px;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.vip-live-title span{color:var(--muted);font-size:13px;text-transform:none;letter-spacing:0}
+.vip-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.vip-room-card{border:1px solid var(--border);border-radius:16px;padding:20px;background:#0b0b16}
+.vip-room-card.available{border-color:rgba(0,217,255,.45)}
+.vip-room-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.vip-room-head h4{font-size:22px}
+.vip-status{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(0,217,255,.15);color:var(--cyan)}
+.vip-room-card.busy .vip-status{background:rgba(255,0,168,.15);color:#ff5cc4}
+.vip-room-card p{color:var(--muted);font-size:14px;margin-bottom:14px}
+.slot-strip{display:flex;gap:3px}
+.slot-cell{flex:1;height:14px;border-radius:3px;background:rgba(0,217,255,.35)}
+.slot-cell.taken{background:rgba(255,0,168,.55)}
+.slot-cell.now{outline:2px solid #fff;outline-offset:1px}
+.slot-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:6px}

@@ -506,15 +506,37 @@ async function fetchLiveSheet() {
         const m = t.match(/^(\d{1,2}):00$/);
         if (!m || !name) return;
         let hour = Number(m[1]); if (hour < 9) hour += 24;
-        const room = (ri < 20 ? 0 : 3) + bi + 1;
+        const room = (ri < 20 ? 0 : 3) + bi + 7; // VIP 7-13
         if (!occupied.some(o => o.room === room && o.hour === hour))
           occupied.push({ room, hour });
       });
     });
     liveSheet = { rooms: 7, occupied, fetchedAt: new Date() };
-    renderLive(); renderHeroStats(); renderRooms();
+    renderLive(); renderHeroStats(); renderRooms(); renderVipRooms();
   } catch (e) { /* tetap pakai data lokal */ }
 }
+
+function renderVipRooms() {
+  const grid = document.getElementById("vipRoomGrid");
+  if (!grid) return;
+  if (!liveSheet) { grid.innerHTML = `<p class="empty-note">Jadwal live belum termuat.</p>`; return; }
+  const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
+  grid.innerHTML = [7,8,9,10,11,12,13].map(n => {
+    const occ = new Set(liveSheet.occupied.filter(o => o.room === n).map(o => o.hour));
+    const busyNow = occ.has(cur);
+    const freeLeft = [...Array(26).keys()].filter(h => h > cur && h >= 9 && !occ.has(h)).length;
+    const strip = [...Array(17).keys()].map(i => 9 + i).map(h =>
+      `<span class="slot-cell ${occ.has(h) ? "taken" : "free"} ${h === cur ? "now" : ""}" title="${fmtHour(h)}–${fmtHour(h+1)} ${occ.has(h) ? "terisi" : "kosong"}"></span>`).join("");
+    return `<article class="vip-room-card ${busyNow ? "busy" : "available"}">
+      <div class="vip-room-head"><h4>VIP ${n}</h4>
+      <span class="vip-status">${busyNow ? "Terisi sekarang" : "Kosong sekarang"}</span></div>
+      <p>${freeLeft} slot kosong tersisa hari ini</p>
+      <div class="slot-strip">${strip}</div>
+      <div class="slot-scale"><span>09.00</span><span>02.00</span></div>
+    </article>`;
+  }).join("");
+}
+
 function liveSummary() {
   if (!liveSheet) return null;
   const now = new Date();
@@ -534,7 +556,7 @@ function renderLive() {
       .sort((a, b) => a.hour - b.hour || a.room - b.room).slice(0, 8);
     body.innerHTML = rows.length ? rows.map(o => `
     <tr>
-      <td><span class="code">VIP-${o.room}</span></td>
+      <td><span class="code">VIP ${o.room}</span></td>
       <td>Ruangan VIP ${o.room}</td>
       <td>&mdash;</td>
       <td>Hari ini &middot; ${fmtHour(o.hour)}&ndash;${fmtHour(o.hour + 1)}</td>
