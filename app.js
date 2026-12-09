@@ -117,6 +117,7 @@ function genCode() {
 /* ---------- State wizard ---------- */
 const state = {
   roomId: "vip-ps5",
+  vipRoom: 7,
   date: addDaysKey(todayKey(), 1),
   duration: 2,
   start: null,
@@ -238,6 +239,9 @@ function syncStep1() {
     `— ${d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}`;
   renderSlots();
   updateEstimate();
+  if (!(state.date in sheetCache)) {
+    fetchSheetFor(parseDateKey(state.date)).then(() => renderSlots());
+  }
 }
 
 function renderSlots() {
@@ -248,7 +252,7 @@ function renderSlots() {
   let html = "";
   for (let s = h.open; s + state.duration <= h.close; s++) {
     const end = s + state.duration;
-    const taken = isSlotTaken(state.roomId, state.date, s, state.duration);
+    const taken = isSlotTaken(state.roomId, state.date, s, state.duration) || sheetTaken(state.vipRoom, state.date, s, state.duration);
     const past = isToday && s <= now.getHours();
     const disabled = taken || past;
     const label = taken ? "Terpesan" : past ? "Lewat" : "Tersedia";
@@ -262,7 +266,7 @@ function renderSlots() {
       renderSlots();
     }));
   if (state.start !== null) {
-    const stillOk = !isSlotTaken(state.roomId, state.date, state.start, state.duration) &&
+    const stillOk = !isSlotTaken(state.roomId, state.date, state.start, state.duration) && !sheetTaken(state.vipRoom, state.date, state.start, state.duration) &&
       state.start + state.duration <= h.close;
     if (!stillOk) state.start = null;
   }
@@ -271,7 +275,7 @@ function renderSlots() {
 function updateEstimate() {
   const room = ROOMS.find(r => r.id === state.roomId);
   document.getElementById("estPrice").textContent = fmtIDR(room.bundles[state.duration]);
-  document.getElementById("estDetail").textContent = `${room.name} · ${state.duration} jam`;
+  document.getElementById("estDetail").textContent = `${room.name} · VIP ${state.vipRoom} · ${state.duration} jam`;
 }
 
 /* ---------- Langkah 2: game & data ---------- */
@@ -364,7 +368,7 @@ function submitBooking() {
     alert("Centang persetujuan aturan reservasi terlebih dahulu.");
     return;
   }
-  if (isSlotTaken(state.roomId, state.date, state.start, state.duration)) {
+  if (isSlotTaken(state.roomId, state.date, state.start, state.duration) || sheetTaken(state.vipRoom, state.date, state.start, state.duration)) {
     alert("Maaf, slot ini baru saja dipesan orang lain. Silakan pilih jam lain.");
     syncStep1(); goStep(1);
     return;
@@ -375,7 +379,7 @@ function submitBooking() {
     name: document.getElementById("inpName").value.trim(),
     phone: document.getElementById("inpPhone").value.trim(),
     member: document.getElementById("selMember").value,
-    roomId: state.roomId,
+    roomId: state.roomId, vipRoom: state.vipRoom,
     date: state.date,
     start: state.start,
     duration: state.duration,
@@ -469,6 +473,7 @@ function updateHoursBadge() {
 /* ---------- Data live spreadsheet reservasi Atlas ---------- */
 const SHEET_ID = "160dVC-nxSzZU6m-SwUZdFSP8IguRb6QP76S5xN8zgbw";
 let liveSheet = null; // {rooms:7, occupied:[{room,hour}], fetchedAt}
+const sheetCache = {}; // dateKey -> occupied[] | null
 
 function sheetNameFor(d) {
   const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
@@ -487,15 +492,14 @@ function parseCSV(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
-async function fetchLiveSheet() {
+async function fetchSheetFor(d) {
+  const key = dateKey(d);
+  if (key in sheetCache) return sheetCache[key];
   try {
-    const now = new Date();
-    // Lewat tengah malam s.d. 02.00 masih jadwal hari sebelumnya.
-    const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
     const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
       "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(sheetNameFor(d)) + "&_=" + Date.now();
     const res = await fetch(url);
-    if (!res.ok) return;
+    if (!res.ok) { sheetCache[key] = null; return null; }
     const rows = parseCSV(await res.text());
     const occupied = [];
     rows.forEach((r, ri) => {
@@ -511,9 +515,23 @@ async function fetchLiveSheet() {
           occupied.push({ room, hour });
       });
     });
-    liveSheet = { rooms: 7, occupied, fetchedAt: new Date() };
-    renderLive(); renderHeroStats(); renderRooms(); renderVipRooms();
-  } catch (e) { /* tetap pakai data lokal */ }
+    sheetCache[key] = occupied;
+    return occupied;
+  } catch (e) { sheetCache[key] = null; return null; }
+}
+async function fetchLiveSheet() {
+  const now = new Date();
+  const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
+  delete sheetCache[dateKey(d)];
+  const occupied = await fetchSheetFor(d);
+  if (!occupied) return;
+  liveSheet = { rooms: 7, occupied, fetchedAt: new Date() };
+  renderLive(); renderHeroStats(); renderRooms(); renderVipRooms(); renderSlots();
+}
+function sheetTaken(vipRoom, date, start, dur) {
+  const occ = sheetCache[date];
+  if (!occ) return false;
+  return occ.some(o => o.room === vipRoom && o.hour >= start && o.hour < start + dur);
 }
 
 function renderVipRooms() {
@@ -676,6 +694,10 @@ document.addEventListener("DOMContentLoaded", () => {
     .map(r => `<option value="${r.id}">${r.name} — ${fmtIDR(r.hourly)}/jam</option>`).join("");
   selRoom.value = state.roomId;
   selRoom.addEventListener("change", () => { state.roomId = selRoom.value; state.start = null; syncStep1(); renderGamePick(); });
+  const selVipRoom = document.getElementById("selVipRoom");
+  selVipRoom.innerHTML = [7,8,9,10,11,12,13].map(n => `<option value="${n}">VIP ${n}</option>`).join("");
+  selVipRoom.value = state.vipRoom;
+  selVipRoom.addEventListener("change", () => { state.vipRoom = Number(selVipRoom.value); state.start = null; syncStep1(); });
 
   // Tanggal
   const inpDate = document.getElementById("inpDate");
