@@ -16,14 +16,14 @@ const ROOM_IMG = "https://i.pinimg.com/originals/0f/b3/ff/0fb3ffc90988fbe1459211
 const ROOMS = [
   {
     id: "vip-ps5", name: "VIP PS5", tag: "Paling diminati", img: ROOM_IMG,
-    desc: "Ruangan khusus: PS5, game, Netflix, YouTube, Nintendo. Hanya satu ruangan — disarankan reservasi saat akhir pekan.",
+    desc: "Ruangan khusus PS5 di VIP 7 dan VIP 13: game, Netflix, YouTube, Nintendo. Disarankan reservasi saat akhir pekan.",
     hourly: 21000, bundles: { 1: 21000, 2: 40000, 3: 60000 },
     facilities: ["PS5 + Smart TV 4K 43 inci", "Netflix & YouTube", "Nintendo", "Sofa — 2–4 orang", "AC private"],
     reservable: true, featured: true,
   },
   {
     id: "vip-ps4", name: "VIP PS4", tag: null, img: ROOM_IMG,
-    desc: "Ruangan khusus: PS4, game, Netflix, YouTube, Nintendo. Cocok untuk main bareng 2–4 orang.",
+    desc: "Ruangan khusus PS4 di VIP 8, 9, 10, 11, dan 12: game, Netflix, YouTube, Nintendo. Cocok untuk main bareng 2–4 orang.",
     hourly: 16000, bundles: { 1: 16000, 2: 30000, 3: 45000 },
     facilities: ["PS4 + Smart TV 4K 43 inci", "Netflix & YouTube", "Nintendo", "Sofa — 2–4 orang", "AC private"],
     reservable: true, featured: false,
@@ -228,7 +228,7 @@ function roomName(id) {
 function syncStep1() {
   const room = ROOMS.find(r => r.id === state.roomId);
   document.getElementById("roomHint").textContent =
-    room.id === "vip-ps5" ? "Hanya 1 ruangan VIP PS5 — akhir pekan cepat penuh." : "Ruangan VIP dengan fasilitas lengkap.";
+    room.id === "vip-ps5" ? "PS5 hanya di VIP 7 dan VIP 13." : "PS4 di VIP 8, 9, 10, 11, dan 12.";
   const d = parseDateKey(state.date);
   const h = hoursFor(d);
   document.getElementById("dateHint").textContent =
@@ -546,7 +546,7 @@ function renderVipRooms() {
     const strip = [...Array(17).keys()].map(i => 9 + i).map(h =>
       `<span class="slot-cell ${occ.has(h) ? "taken" : "free"} ${h === cur ? "now" : ""}" title="${fmtHour(h)}–${fmtHour(h+1)} ${occ.has(h) ? "terisi" : "kosong"}"></span>`).join("");
     return `<article class="vip-room-card ${busyNow ? "busy" : "available"}">
-      <div class="vip-room-head"><h4>VIP ${n}</h4>
+      <div class="vip-room-head"><h4>VIP ${n} <small>${[7,13].includes(n) ? "PS5" : "PS4"}</small></h4>
       <span class="vip-status">${busyNow ? "Terisi sekarang" : "Kosong sekarang"}</span></div>
       <p>${freeLeft} slot kosong tersisa hari ini</p>
       <div class="slot-strip">${strip}</div>
@@ -693,10 +693,15 @@ document.addEventListener("DOMContentLoaded", () => {
   selRoom.innerHTML = ROOMS.filter(r => r.reservable)
     .map(r => `<option value="${r.id}">${r.name} — ${fmtIDR(r.hourly)}/jam</option>`).join("");
   selRoom.value = state.roomId;
-  selRoom.addEventListener("change", () => { state.roomId = selRoom.value; state.start = null; syncStep1(); renderGamePick(); });
+  selRoom.addEventListener("change", () => { state.roomId = selRoom.value; state.start = null; syncVipOptions(); syncStep1(); renderGamePick(); });
   const selVipRoom = document.getElementById("selVipRoom");
-  selVipRoom.innerHTML = [7,8,9,10,11,12,13].map(n => `<option value="${n}">VIP ${n}</option>`).join("");
-  selVipRoom.value = state.vipRoom;
+  const syncVipOptions = () => {
+    const nums = state.roomId === "vip-ps5" ? [7, 13] : [8, 9, 10, 11, 12];
+    if (!nums.includes(state.vipRoom)) state.vipRoom = nums[0];
+    selVipRoom.innerHTML = nums.map(n => `<option value="${n}">VIP ${n}</option>`).join("");
+    selVipRoom.value = state.vipRoom;
+  };
+  syncVipOptions();
   selVipRoom.addEventListener("change", () => { state.vipRoom = Number(selVipRoom.value); state.start = null; syncStep1(); });
 
   // Tanggal
