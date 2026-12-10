@@ -56,10 +56,10 @@ const GAMES = [
   { id: "astrobot", title: "Astro Bot", genre: "Platform", console: "PS5", score: 94, badge: "popular", img: "https://acdn-us.mitiendanube.com/stores/002/010/293/products/4-15880a812a9d858efd17406724982158-1024-1024.webp", rooms: ["vip-ps5"], desc: "Platformer GOTY — seru buat semua umur." },
 ];
 
-/* Jam operasional (SKPL + IG Atlas):
-   Senin–Jumat 16.00–00.00, Sabtu–Minggu 09.00–02.00 (esok hari). */
+/* Jam operasional mengikuti spreadsheet reservasi karyawan
+   ("ATLAS- RESERVASI ONLINE"): setiap hari 09.00-02.00 (esok hari),
+   17 slot per jam untuk VIP 7-13. */
 function hoursFor(date) {
-  // Jadwal asli Atlas (spreadsheet reservasi): setiap hari 09.00-02.00.
   return { open: 9, close: 26 };
 }
 function fmtHour(h) {
@@ -259,6 +259,12 @@ function renderSlots() {
     html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label} &middot; s.d. ${fmtHour(end)}</small></button>`;
   }
   grid.innerHTML = html || `<p class="hint">Tidak ada slot yang muat untuk durasi ini pada tanggal tersebut.</p>`;
+  const sheetHint = document.getElementById("slotHint");
+  if (sheetHint && sheetCache[state.date] === null) {
+    sheetHint.textContent = "Jadwal resmi tanggal ini belum dibuka di spreadsheet karyawan; ketersediaan slot mengikuti konfirmasi admin.";
+  } else if (sheetHint && sheetHint.textContent.startsWith("Jadwal resmi")) {
+    sheetHint.textContent = "";
+  }
   grid.querySelectorAll(".slot:not(:disabled)").forEach(btn =>
     btn.addEventListener("click", () => {
       state.start = Number(btn.dataset.start);
@@ -504,6 +510,11 @@ function parseCSV(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
+function sheetTitleFor(d) {
+  const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
+  const bulan = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"][d.getMonth()];
+  return hari + ", " + d.getDate() + " " + bulan + " " + d.getFullYear();
+}
 async function fetchSheetFor(d) {
   const key = dateKey(d);
   if (key in sheetCache) return sheetCache[key];
@@ -513,14 +524,26 @@ async function fetchSheetFor(d) {
     const res = await fetch(url);
     if (!res.ok) { sheetCache[key] = null; return null; }
     const rows = parseCSV(await res.text());
+    // Google mengembalikan sheet pertama bila tab tanggal yang diminta belum
+    // dibuat karyawan. Validasi judul tanggal di sel A1 agar data hari lain
+    // tidak pernah tampil sebagai jadwal tanggal ini.
+    const title = ((rows[0] || [])[0] || "").trim().toUpperCase();
+    if (!title.startsWith(sheetTitleFor(d))) { sheetCache[key] = null; return null; }
     const occupied = [];
     rows.forEach((r, ri) => {
+      // Baris 1-17: VIP 7, 8, 9 (blok mulai kolom 7, 14, 21).
+      // Baris 20-36: VIP 10, 11, 12, 13 (blok mulai kolom 0, 7, 14, 21).
       const starts = ri < 20 ? [7, 14, 21] : [0, 7, 14, 21];
       starts.forEach((col, bi) => {
         const t = (r[col] || "").trim();
+        const status = (r[col + 3] || "").trim();
         const name = (r[col + 4] || "").trim();
         const m = t.match(/^(\d{1,2}):00$/);
-        if (!m || !name) return;
+        if (!m) return;
+        // Terisi bila ada nama pelanggan atau status (Selesai/Bermain/dll),
+        // kecuali pembatalan eksplisit.
+        if (!name && !status) return;
+        if (/batal|cancel/i.test(status)) return;
         let hour = Number(m[1]); if (hour < 9) hour += 24;
         const room = (ri < 20 ? 0 : 3) + bi + 7; // VIP 7-13
         if (!occupied.some(o => o.room === room && o.hour === hour))
