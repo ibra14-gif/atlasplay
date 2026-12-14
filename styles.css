@@ -145,8 +145,8 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 }
 .btn:hover{transform:translateY(-1px)}
 .btn:active{transform:translateY(0)}
-.btn-gradient{background:var(--grad);box-shadow:0 8px 24px rgba(122,60,255,.35)}
-.btn-gradient:hover{box-shadow:0 10px 30px rgba(255,0,168,.4)}
+.btn-gradient{background:var(--purple);box-shadow:0 8px 24px rgba(122,60,255,.35)}
+.btn-gradient:hover{background:#8b52ff;box-shadow:0 10px 30px rgba(122,60,255,.5)}
 .btn-gradient:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--border-strong);color:var(--text)}
 .btn-ghost:hover{border-color:#fff}
