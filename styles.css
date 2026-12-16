@@ -878,3 +878,44 @@ h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;letter-spacing:-.02e
   .wizard{padding:26px 18px;border-radius:30px}
   .room-card,.game-card,.bento-tile,.live-table-wrap,.result-card{border-radius:24px}
 }
+
+/* ---------- Perbaikan footer dan topbar full-bleed (16 Des 2026) ----------
+   Footer dan topbar sebelumnya hanya selebar kolom konten 1400px, jadi di
+   layar lebar panelnya berhenti di tengah dengan ruang kosong di kiri kanan
+   dan garis neon latar menembus tepinya. Keduanya kini membentang penuh
+   selebar layar seperti hero dan ticker, isi tetap selaras lebar konten. */
+.topbar,.footer{
+  width:100vw;margin-left:calc(50% - 50vw);
+  padding-left:max(40px,calc((100vw - 1400px)/2 + 40px));
+  padding-right:max(40px,calc((100vw - 1400px)/2 + 40px));
+}
+.footer{
+  position:relative;overflow:hidden;
+  padding-top:64px;padding-bottom:32px;
+  background:
+    linear-gradient(145deg,rgba(0,120,255,.30),rgba(90,40,255,.22) 46%,rgba(255,0,190,.28)),
+    linear-gradient(180deg,rgba(10,8,58,.92),rgba(8,4,42,.96));
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  border-top:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 -24px 70px rgba(20,0,90,.35);
+}
+.footer::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(0,207,255,.85),rgba(122,60,255,.85),rgba(255,0,200,.85),transparent);
+}
+.footer-grid{align-items:start}
+.footer h4{font-family:var(--font-display);font-weight:800;letter-spacing:.02em;color:#fff}
+.footer .brand-text{margin-bottom:14px}
+.footer-base{
+  border-top:1px solid rgba(255,255,255,.16);
+  padding-top:22px;margin-top:48px;
+}
+@media (max-width:1020px){
+  .topbar,.footer{padding-left:24px;padding-right:24px}
+}
+@media (max-width:640px){
+  .topbar,.footer{padding-left:18px;padding-right:18px}
+  .footer{padding-top:48px;padding-bottom:28px}
+  .footer-base{margin-top:36px}
+}
