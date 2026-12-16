@@ -123,22 +123,21 @@
         <p class="fineprint">Cover dan karakter game adalah milik pemegang hak cipta masing-masing dan ditampilkan sebagai informasi katalog. Daftar game lengkap dikelola staf Atlas.</p>
       </section>
 
-      <!-- LIVE -->
+      <!-- LIVE: peta ketersediaan publik, tanpa data pemesan -->
       <section class="section" id="live">
         <p class="watermark" aria-hidden="true">Live</p>
         <div class="section-head">
           <p class="eyebrow">Arena sedang ramai</p>
-          <h2>RESERVASI <span class="grad-text">LIVE</span></h2>
-          <p class="section-sub">Jadwal yang sudah terisi hari ini dan besok, transparan, supaya kamu tahu slot mana yang masih bisa direbut.</p>
+          <h2>KETERSEDIAAN <span class="grad-text">SLOT</span></h2>
+          <p class="section-sub">Lihat ruangan dan jam mana yang masih kosong hari ini, langsung dari jadwal Atlas. Demi privasi pemesan, yang ditampilkan hanya status slotnya, tanpa kode reservasi, game, atau nama.</p>
         </div>
-        <div class="live-table-wrap">
-          <table class="live-table">
-            <thead>
-              <tr><th>Kode</th><th>Ruangan</th><th>Game</th><th>Jadwal</th><th>Status</th></tr>
-            </thead>
-            <tbody id="liveTable"><!-- diisi JS --></tbody>
-          </table>
+        <div class="slot-legend" aria-label="Keterangan warna slot">
+          <span><i class="legend-dot free"></i> Kosong</span>
+          <span><i class="legend-dot taken"></i> Terisi</span>
+          <span><i class="legend-dot now"></i> Jam sekarang</span>
         </div>
+        <div class="vip-live-grid" id="vipRoomGrid"><!-- diisi JS dari jadwal spreadsheet karyawan --></div>
+        <p class="fineprint center" id="liveNote">Memuat jadwal live dari spreadsheet karyawan Atlas.</p>
       </section>
 
       <!-- RESERVASI -->

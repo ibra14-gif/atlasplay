@@ -94,9 +94,9 @@ function seedBookings() {
   if (localStorage.getItem(LS_SEED)) return;
   const t = todayKey();
   const seed = [
-    { code: "AT-104821", name: "Raka", phone: "081234567890", member: "Member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 18, duration: 2, games: ["fc25"], dp: true, dpStatus: "Terverifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
-    { code: "AT-104733", name: "Dimas", phone: "081298765432", member: "Non-member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 20, duration: 2, games: ["spiderman2"], dp: false, dpStatus: "-", status: "Terkonfirmasi", createdAt: Date.now() },
-    { code: "AT-104690", name: "Sinta", phone: "085712345678", member: "Member", roomId: "vip-ps4", date: addDaysKey(t, 2), start: 19, duration: 3, games: ["fc25", "tekken8"], dp: true, dpStatus: "Menunggu Verifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
+    { code: "CONTOH-1", name: "Contoh", phone: "", member: "Member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 18, duration: 2, games: ["fc25"], dp: true, dpStatus: "Terverifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
+    { code: "CONTOH-2", name: "Contoh", phone: "", member: "Non-member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 20, duration: 2, games: ["spiderman2"], dp: false, dpStatus: "-", status: "Terkonfirmasi", createdAt: Date.now() },
+    { code: "CONTOH-3", name: "Contoh", phone: "", member: "Member", roomId: "vip-ps4", date: addDaysKey(t, 2), start: 19, duration: 3, games: ["fc25", "tekken8"], dp: true, dpStatus: "Menunggu Verifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
   ];
   saveBookings(seed);
   localStorage.setItem(LS_SEED, "1");
@@ -600,53 +600,34 @@ function liveSummary() {
   return { occNow, freeNow: liveSheet.rooms - occNow, freeRemaining };
 }
 
-/* ---------- Render: reservasi live + ticker ---------- */
+/* ---------- Render: ketersediaan slot publik + ticker ----------
+   Publik hanya melihat status kosong atau terisi per ruangan dan jam.
+   Kode reservasi, game, dan nama pemesan tidak ditampilkan di beranda;
+   tabel rinci ada di halaman admin. */
 function renderLive() {
-  const body = document.getElementById("liveTable");
+  renderVipRooms();
+  const note = document.getElementById("liveNote");
+  const track = document.getElementById("tickerTrack");
   if (liveSheet) {
-    const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
-    const rows = liveSheet.occupied.filter(o => o.hour >= cur)
-      .sort((a, b) => a.hour - b.hour || a.room - b.room).slice(0, 8);
-    body.innerHTML = rows.length ? rows.map(o => `
-    <tr>
-      <td><span class="code">VIP ${o.room}</span></td>
-      <td>Ruangan VIP ${o.room}</td>
-      <td>-</td>
-      <td>Hari ini , ${fmtHour(o.hour)}&ndash;${fmtHour(o.hour + 1)}</td>
-      <td><span class="status-pill status-Berlangsung">${o.hour === cur ? "Berlangsung" : "Terisi"}</span></td>
-    </tr>`).join("") : `<tr><td colspan="5" class="empty-note">Semua ruangan VIP masih kosong hari ini.</td></tr>`;
     const sum = liveSummary();
+    if (note) note.textContent = "Data langsung dari jadwal spreadsheet karyawan Atlas, diperbarui berkala. Detail pemesan hanya dapat diakses admin.";
     const items = [
       `<span><span class="live-dot">●</span> <b>${sum.freeNow} dari 7 ruangan VIP</b> tersedia sekarang</span>`,
       `<span>Sisa <b>${sum.freeRemaining} slot</b> VIP hari ini</span>`,
       `<span>Data langsung dari jadwal reservasi Atlas</span>`,
       `<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`,
     ];
-    const track = document.getElementById("tickerTrack");
-    track.innerHTML = (items.join("") + items.join(""));
+    if (track) track.innerHTML = (items.join("") + items.join(""));
     return;
   }
-  const rows = loadBookings()
-    .filter(b => ["Terkonfirmasi", "Berlangsung"].includes(b.status))
-    .sort((a, b) => (a.date + a.start) < (b.date + b.start) ? -1 : 1)
-    .slice(0, 6);
-  body.innerHTML = rows.length ? rows.map(b => `
-    <tr>
-      <td><span class="code">${b.code}</span></td>
-      <td>${roomName(b.roomId)}</td>
-      <td>${b.games.length ? b.games.map(id => esc(GAMES.find(g => g.id === id)?.title || id)).join(", ") : "-"}</td>
-      <td>${parseDateKey(b.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} , ${fmtHour(b.start)}&ndash;${fmtHour(b.start + b.duration)}</td>
-      <td><span class="status-pill status-${b.status}">${b.status}</span></td>
-    </tr>`).join("") : `<tr><td colspan="5" class="empty-note">Belum ada reservasi yang terkonfirmasi.</td></tr>`;
-
-  const items = rows.map(b =>
-    `<span><span class="live-dot">●</span> <b>${b.name}</b>, ${roomName(b.roomId)}, ${fmtHour(b.start)}–${fmtHour(b.start + b.duration)}, ${b.status}</span>`);
+  if (note) note.textContent = "Jadwal live belum termuat. Ketersediaan slot mengikuti konfirmasi admin, hubungi WhatsApp Admin untuk memastikan.";
   const vip5 = freeSlotsToday("vip-ps5");
-  items.push(`<span>VIP PS5 tersisa <b>${vip5.free} slot</b> hari ini</span>`);
-  items.push(`<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`);
-  items.push(`<span>DP 50%, kode reservasi langsung terbit setelah disimpan</span>`);
-  const track = document.getElementById("tickerTrack");
-  track.innerHTML = (items.join("") + items.join(""));
+  const items = [
+    `<span>VIP PS5 tersisa <b>${vip5.free} slot</b> hari ini</span>`,
+    `<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`,
+    `<span>DP 50%, kode reservasi langsung terbit setelah disimpan</span>`,
+  ];
+  if (track) track.innerHTML = (items.join("") + items.join(""));
 }
 
 function renderHeroStats() {

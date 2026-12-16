@@ -980,3 +980,16 @@ h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;letter-spacing:-.02e
   .glass-select-list{animation:none}
   .glass-select-chevron,.glass-select-btn,.glass-select-option{transition:none}
 }
+
+/* ---------- Peta ketersediaan slot publik (16 Des 2026) ----------
+   Menggantikan tabel Reservasi Live yang menampilkan kode, game, dan
+   jadwal pemesan. Publik hanya melihat status kosong atau terisi per
+   ruangan dan jam; tabel rinci pindah ke halaman admin. */
+.slot-legend{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 18px;color:rgba(235,238,255,.85);font-size:14px}
+.slot-legend span{display:inline-flex;align-items:center;gap:8px}
+.legend-dot{width:16px;height:12px;border-radius:4px;display:inline-block}
+.legend-dot.free{background:rgba(0,207,255,.55)}
+.legend-dot.taken{background:rgba(255,0,200,.65)}
+.legend-dot.now{background:transparent;outline:2px solid #fff;outline-offset:1px}
+#live .vip-live-grid{margin-bottom:14px}
+#live .vip-room-card small{color:rgba(220,226,255,.7);font-size:13px;font-weight:600}
