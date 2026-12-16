@@ -653,3 +653,228 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .staff-main .admin-card p{display:flex;align-items:center;gap:12px}
 .staff-main select{background:#05050c;border:1px solid var(--border);border-radius:10px;color:#fff;padding:9px 12px}
 .staff-main .topbar{position:static;background:transparent;border-bottom:1px solid var(--border)}
+
+/* AtlasPlay redesign: futuristic neon glass, terinspirasi referensi Tama 16 Des 2026.
+   Panel kaca besar membulat, gradasi biru elektrik ke ungu ke magenta,
+   garis cahaya neon diagonal, sans putih tebal huruf besar, tombol pill kaca.
+   Logika dan isi reservasi tidak berubah. */
+:root{
+  --bg:#05051a;
+  --surface:rgba(255,255,255,.07);
+  --card:rgba(255,255,255,.08);
+  --card-2:rgba(255,255,255,.12);
+  --border:rgba(255,255,255,.16);
+  --border-strong:rgba(255,255,255,.30);
+  --text:#ffffff;
+  --muted:rgba(235,238,255,.78);
+  --muted-2:rgba(220,226,255,.58);
+  --cyan:#00cfff;
+  --purple:#7a3cff;
+  --magenta:#ff00c8;
+  --grad:linear-gradient(120deg,#00cfff 0%,#3157ff 34%,#7a3cff 62%,#ff00c8 100%);
+  --radius:28px;
+  --font-display:"Inter Tight","Inter",system-ui,sans-serif;
+  --font-title:"Inter Tight","Inter",system-ui,sans-serif;
+  --font-head:"Inter Tight","Inter",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,sans-serif;
+  --glass:linear-gradient(145deg,rgba(0,160,255,.20),rgba(90,60,255,.16) 45%,rgba(255,0,190,.20));
+  --glass-soft:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+  --glass-border:1px solid rgba(255,255,255,.28);
+  --glass-shadow:0 24px 70px rgba(20,0,90,.45),inset 0 1px 0 rgba(255,255,255,.28);
+}
+body{
+  background:
+    radial-gradient(900px 620px at 8% -5%,rgba(0,140,255,.55),transparent 62%),
+    radial-gradient(900px 700px at 96% 12%,rgba(255,0,190,.42),transparent 62%),
+    radial-gradient(1100px 800px at 50% 55%,rgba(90,40,255,.34),transparent 65%),
+    linear-gradient(160deg,#020826 0%,#160a4d 42%,#2b0654 72%,#12021f 100%);
+  background-attachment:fixed;
+}
+body::before,body::after{
+  content:"";position:fixed;z-index:0;pointer-events:none;border-radius:999px;
+  height:5px;width:46vw;filter:blur(.4px);
+}
+body::before{
+  top:9vh;left:-14vw;transform:rotate(38deg);
+  background:linear-gradient(90deg,transparent,#00e5ff,#7df3ff,transparent);
+  box-shadow:0 0 26px #00cfff,0 0 70px rgba(0,180,255,.75);
+}
+body::after{
+  bottom:7vh;right:-15vw;transform:rotate(38deg);
+  background:linear-gradient(90deg,transparent,#ff00c8,#ff7ae2,transparent);
+  box-shadow:0 0 26px #ff00c8,0 0 70px rgba(255,0,200,.75);
+}
+.app{position:relative;z-index:1}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}
+.brand-text strong{font-family:var(--font-display);font-weight:800;letter-spacing:.06em}
+.brand-text small{color:#9be9ff}
+
+/* Topbar kaca */
+.topbar{
+  background:rgba(10,8,55,.42);backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  border-bottom:1px solid rgba(255,255,255,.18);
+}
+.topbar-search input,.game-search input,.lookup input,.field input,.field select{
+  background:rgba(255,255,255,.10);border:var(--glass-border);border-radius:999px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;
+}
+.field select option{color:#111}
+.topbar-search input::placeholder,.game-search input::placeholder,.lookup input::placeholder,.field input::placeholder{color:rgba(230,235,255,.62)}
+.topbar-search input:focus,.game-search input:focus,.lookup input:focus,.field input:focus,.field select:focus{
+  border-color:#7df3ff;box-shadow:0 0 0 3px rgba(0,207,255,.28),0 0 24px rgba(122,60,255,.45);outline:none;
+}
+
+/* Tombol pill kaca, ungu elektrik pilihan Tama tetap jadi tombol utama */
+.btn{border-radius:999px;font-family:var(--font-display);font-weight:700;letter-spacing:.02em}
+.btn-gradient{
+  background:linear-gradient(145deg,rgba(139,82,255,.92),rgba(122,60,255,.78));
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 14px 38px rgba(122,60,255,.55),inset 0 1px 0 rgba(255,255,255,.45);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.btn-gradient:hover{background:linear-gradient(145deg,rgba(160,105,255,.95),rgba(122,60,255,.85));box-shadow:0 18px 46px rgba(255,0,200,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn-ghost{
+  background:var(--glass-soft);border:var(--glass-border);color:#fff;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+.btn-ghost:hover{border-color:rgba(255,255,255,.65);box-shadow:0 12px 34px rgba(0,160,255,.28)}
+.btn-sm{border-radius:999px}.btn-lg{border-radius:999px;padding:16px 34px}
+.fab-label{background:rgba(16,10,70,.72);border:var(--glass-border);backdrop-filter:blur(16px)}
+.fab-ico{background:var(--glass-soft);border:var(--glass-border);backdrop-filter:blur(14px);color:#9be9ff}
+
+/* Hero panel kaca besar */
+.hero{padding-top:34px;padding-bottom:34px}
+.hero-bg{opacity:.34;filter:saturate(1.25)}
+.hero-bg::after{
+  background:
+    linear-gradient(135deg,rgba(0,90,255,.62),rgba(90,30,255,.42) 52%,rgba(255,0,190,.50)),
+    linear-gradient(180deg,transparent 55%,rgba(5,5,26,.88));
+}
+.hero-inner{
+  max-width:1060px;margin:0 auto;padding:64px 58px 52px;text-align:left;
+  background:var(--glass);border:var(--glass-border);border-radius:40px;
+  backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:var(--glass-shadow);
+}
+.hero-kicker{color:#c9f4ff;letter-spacing:.14em}
+.hero h1{font-weight:800;font-size:78px;line-height:1.02;letter-spacing:-.025em;text-shadow:0 8px 44px rgba(10,0,80,.55)}
+.grad-text{background:linear-gradient(95deg,#7df3ff,#b18cff 52%,#ff7ae2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:rgba(242,245,255,.88);text-shadow:none;font-size:19px}
+.hero-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.20);
+  border-radius:26px;padding:18px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.hero-stats>div{
+  background:var(--glass-soft);border:1px solid rgba(255,255,255,.22);
+  border-radius:20px;padding:18px 16px;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+}
+.hero-stats strong{font-family:var(--font-display);font-size:28px}
+.hero-stats span{color:var(--muted)}
+
+/* Ticker kaca */
+.ticker{background:rgba(12,8,60,.46);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.16)}
+.ticker-track span{color:rgba(235,238,255,.82)}
+.ticker-track span b{color:#7df3ff}
+
+/* Bagian dan panel */
+.section + .section::before{background:linear-gradient(90deg,transparent,rgba(0,207,255,.55),rgba(255,0,200,.55),transparent);height:2px;opacity:.8}
+.watermark{font-family:var(--font-display);font-weight:800;color:rgba(255,255,255,.045)}
+.section-head h2{font-weight:800;font-size:54px;letter-spacing:-.025em}
+.eyebrow{background:linear-gradient(95deg,#7df3ff,#ff7ae2);-webkit-background-clip:text;background-clip:text}
+.section-head::before{background:radial-gradient(closest-side,rgba(122,60,255,.30),transparent 70%)}
+
+.room-card,.game-card,.bento-tile,.how-grid article,.result-card,.vip-room-card,.admin-box,.admin-card{
+  background:var(--glass);border:var(--glass-border);border-radius:30px;
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:var(--glass-shadow);
+}
+.room-card:hover,.game-card:hover,.bento-tile:hover{
+  border-color:rgba(255,255,255,.55);
+  box-shadow:0 28px 70px rgba(60,0,160,.52),0 0 34px rgba(0,180,255,.24),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.room-card.featured{background:linear-gradient(160deg,rgba(0,160,255,.30),rgba(122,60,255,.24) 50%,rgba(255,0,190,.30));border:1px solid rgba(255,255,255,.5)}
+.room-card h3,.game-card h3,.bento-tile h3{font-family:var(--font-display);font-weight:800}
+.room-price strong,.price-box strong,.summary-row.total b{color:#a8ffd8;text-shadow:0 0 18px rgba(0,255,190,.35)}
+.bundles span,.game-rooms span{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);border-radius:999px}
+.facilities li::before{color:#7df3ff}
+.avail-badge{background:rgba(10,8,55,.62);border-color:rgba(168,255,216,.55);color:#a8ffd8;backdrop-filter:blur(10px)}
+.room-tag{background:var(--grad);border:1px solid rgba(255,255,255,.4)}
+.chip{background:var(--glass-soft);border:var(--glass-border);color:var(--muted);backdrop-filter:blur(12px)}
+.chip.active{background:linear-gradient(145deg,rgba(139,82,255,.92),rgba(255,0,200,.72));color:#fff;border-color:rgba(255,255,255,.45)}
+.game-cover{background:rgba(10,8,55,.55)}
+
+/* Tabel live kaca */
+.live-table-wrap{
+  background:var(--glass);border:var(--glass-border);border-radius:30px;
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:var(--glass-shadow);
+}
+.live-table th{color:rgba(220,226,255,.66)}
+.live-table td{border-color:rgba(255,255,255,.13)}
+.live-table tr:hover td{background:rgba(255,255,255,.07)}
+.live-table .code,.result-card .code{color:#7df3ff}
+
+/* Wizard reservasi panel kaca besar */
+.wizard{
+  background:var(--glass);border:var(--glass-border);border-radius:38px;padding:40px;
+  backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:var(--glass-shadow);
+}
+.steps{border-color:rgba(255,255,255,.18)}
+.steps li span{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);border-radius:999px;font-family:var(--font-display);font-weight:800}
+.steps li.active span{background:linear-gradient(145deg,#8b52ff,#ff00c8);border-color:rgba(255,255,255,.45)}
+.seg{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.24);border-radius:999px}
+.seg button{border-radius:999px;color:var(--muted)}
+.seg button.active{background:linear-gradient(145deg,#8b52ff,#7a3cff);color:#fff;box-shadow:0 8px 24px rgba(122,60,255,.5)}
+.slot{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.24);border-radius:16px;backdrop-filter:blur(10px)}
+.slot:hover:not(:disabled){border-color:#7df3ff;box-shadow:0 0 18px rgba(0,207,255,.35)}
+.slot.selected{background:linear-gradient(145deg,#8b52ff,#ff00c8);border-color:rgba(255,255,255,.5)}
+.pick{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.20);border-radius:20px}
+.pick.selected{border-color:#ff7ae2;background:rgba(255,0,200,.16)}
+.summary-card,.dp-card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:26px;backdrop-filter:blur(16px)}
+.summary-row{border-color:rgba(255,255,255,.16)}
+.upload{border:1px dashed rgba(255,255,255,.42);border-radius:22px;background:rgba(255,255,255,.06)}
+.done-icon{background:linear-gradient(145deg,#8b52ff,#ff00c8);box-shadow:0 16px 42px rgba(255,0,200,.45)}
+.code-big{background:linear-gradient(95deg,#7df3ff,#ff7ae2);-webkit-background-clip:text;background-clip:text}
+
+/* Bento dan footer */
+.bento-big{border:var(--glass-border);border-radius:34px;box-shadow:var(--glass-shadow)}
+.bento-ico{color:#7df3ff;text-shadow:0 0 18px rgba(0,207,255,.65)}
+.rules div{background:rgba(255,255,255,.09);border:1px solid rgba(168,255,216,.35);border-radius:26px;backdrop-filter:blur(14px)}
+.rules strong{color:#a8ffd8}
+.footer{background:rgba(8,6,45,.52);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.16)}
+.footer a{color:#7df3ff}
+.social-icons a{color:#c9f4ff;border-color:rgba(255,255,255,.32);background:var(--glass-soft);backdrop-filter:blur(12px)}
+.tabbar{background:rgba(12,8,60,.72);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.18)}
+.tabbar a:active{background:rgba(122,60,255,.45)}
+.vip-status{background:rgba(0,207,255,.18);color:#9be9ff}
+.slot-cell{background:rgba(0,207,255,.48)}
+.slot-cell.taken{background:rgba(255,0,200,.62)}
+@media (prefers-reduced-motion:reduce){.ticker-track{animation:none}}
+
+/* Mobile */
+@media (max-width:1020px){
+  .hero h1{font-size:56px}
+  .hero-inner{padding:48px 36px 40px;border-radius:34px}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .section-head h2{font-size:42px}
+}
+@media (max-width:640px){
+  body::before{width:70vw;left:-34vw}
+  body::after{width:70vw;right:-34vw}
+  .hero{padding-top:20px;padding-bottom:20px}
+  .hero-inner{padding:36px 22px 30px;border-radius:30px}
+  .hero h1{font-size:42px}
+  .hero-sub{font-size:16.5px}
+  .hero-actions .btn{flex:1}
+  .hero-stats{gap:10px;padding:12px;border-radius:22px}
+  .hero-stats>div{padding:14px 8px;border-radius:16px}
+  .hero-stats strong{font-size:22px}
+  .section-head h2{font-size:34px}
+  .wizard{padding:26px 18px;border-radius:30px}
+  .room-card,.game-card,.bento-tile,.live-table-wrap,.result-card{border-radius:24px}
+}
