@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPV | AtlasPlay</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,sans-serif;color:#fff;background:#07031c;min-height:100vh;padding:22px}
+a{color:inherit;text-decoration:none}button{font:inherit}
+.panel{position:relative;max-width:1440px;margin:auto;min-height:calc(100vh - 44px);border-radius:36px;overflow:hidden;border:1px solid #ffffff38;box-shadow:0 30px 90px #0009;background-size:cover;background-position:center}
+.panel:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#05002bd9 0%,#1b065fb8 46%,#6d0a74a8 100%),linear-gradient(0deg,#05001fb8,transparent 55%)}
+.panel:after{content:"";position:absolute;width:55%;height:3px;right:-12%;bottom:13%;background:linear-gradient(90deg,transparent,#ff00a8,#00d9ff);transform:rotate(-24deg);filter:blur(.4px);box-shadow:0 0 24px #ff00a8;pointer-events:none}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:74px 1fr 340px;gap:28px;padding:28px;min-height:inherit}
+.side{display:flex;flex-direction:column;align-items:center;gap:14px;background:#ffffff17;border:1px solid #ffffff2b;border-radius:24px;padding:18px 10px;backdrop-filter:blur(18px)}
+.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#00d9ff,#7a3cff,#ff00a8);font-family:'Inter Tight';font-weight:900}
+.side a,.side span{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#ffffffd9;font-size:18px}
+.side a:hover,.side a.active{background:#ffffff2b;color:#fff}.side .spacer{flex:1}
+.top{display:flex;justify-content:space-between;gap:20px}.welcome small{opacity:.75}.welcome strong{display:block;font-family:'Inter Tight';font-size:20px}
+.actions{display:flex;gap:10px;align-items:center}.icon,.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;border:1px solid #ffffff33;backdrop-filter:blur(14px)}
+.avatar{background:linear-gradient(135deg,#00d9ff,#ff00a8);font-weight:800}
+.badge{display:inline-block;margin:54px 0 14px;padding:7px 12px;border-radius:999px;background:#ffffff22;border:1px solid #ffffff33;font-size:13px}
+h1{font-family:'Inter Tight';font-size:clamp(44px,6vw,82px);line-height:.98;letter-spacing:-.04em;max-width:680px}
+.sub{margin:18px 0 34px;max-width:560px;line-height:1.65;color:#ffffffd9}
+.stats{display:flex;gap:34px;flex-wrap:wrap}.stat strong{font-family:'Inter Tight';font-size:34px}.stat span{display:block;font-size:13px;opacity:.75;margin-top:3px}
+.wave{margin-top:26px;width:100%;height:150px}.days{display:flex;justify-content:space-between;gap:12px;color:#ffffffb8;font-size:14px;padding-bottom:8px}.days b{color:#fff;border-bottom:2px solid #00d9ff;padding-bottom:5px}
+.cards{display:flex;flex-direction:column;gap:16px;padding-top:70px}.card{background:#ffffff20;border:1px solid #ffffff38;border-radius:22px;padding:20px;backdrop-filter:blur(20px) saturate(150%);box-shadow:0 18px 45px #0005}
+.card small{opacity:.72}.card h2{font-family:'Inter Tight';font-size:44px;margin:5px 0}.card h3{font-family:'Inter Tight';font-size:21px;margin:4px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.pill{display:inline-block;padding:5px 10px;border-radius:999px;background:#7a3cff;color:#fff;font-size:12px;font-weight:700}.pill.cyan{background:#00a8c8}.pill.pink{background:#d6008f}
+.btn{display:inline-block;margin-top:14px;padding:11px 17px;border-radius:999px;background:#7a3cff;border:1px solid #ffffff55;font-weight:700;cursor:pointer;color:#fff}.btn.ghost{background:#ffffff1c}
+.note{margin-top:18px;font-size:12px;line-height:1.6;color:#ffffffb8}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:980px){body{padding:10px}.layout{grid-template-columns:58px 1fr;padding:16px;gap:16px}.cards{grid-column:2;padding-top:0}.badge{margin-top:30px}.days{overflow:auto}.days span,.days b{white-space:nowrap}}
+@media(max-width:560px){.layout{grid-template-columns:1fr}.side{flex-direction:row;justify-content:center}.side .spacer{display:none}.cards{grid-column:1}.stats{gap:20px}}
+</style></head>
+<body><main class="panel" style="background-image:url('https://images.unsplash.com/photo-1640865993619-cb8f720bf908?auto=format&fit=crop&w=1800&q=80')"><div class="layout">
+<nav class="side" aria-label="Navigasi dashboard"><a class="logo" href="index.html" aria-label="Beranda AtlasPlay">A</a>
+<a class="active" href="spv.html" aria-label="Dashboard">▦</a><a href="admin.html" aria-label="Panel Admin">◈</a><a href="index.html#reservasi" aria-label="Reservasi">▤</a><a href="index.html#live" aria-label="Jadwal live">⌁</a><span class="spacer"></span><a href="login.html" aria-label="Login">↪</a></nav>
+<section><div class="top"><div class="welcome"><small>Selamat datang,</small><strong>Supervisor Atlas</strong></div></div>
+<span class="badge">Panel SPV · Data contoh</span><h1>Lihat performa, ambil keputusan.</h1><p class="sub">Ringkasan pendapatan, performa ruangan, laporan, dan persetujuan yang menunggu keputusan SPV.</p>
+<div class="stats"><div class="stat"><strong>82%</strong><span>okupansi</span></div><div class="stat"><strong>Rp8,4jt</strong><span>minggu ini</span></div><div class="stat"><strong>2</strong><span>persetujuan</span></div><div class="stat"><strong>7</strong><span>ruangan VIP</span></div></div>
+<svg class="wave" viewBox="0 0 800 160" preserveAspectRatio="none" aria-label="Grafik contoh aktivitas"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#00d9ff"/><stop offset=".55" stop-color="#7a3cff"/><stop offset="1" stop-color="#ff00a8"/></linearGradient></defs><path d="M0,120 C110,55 190,145 300,92 S500,35 610,88 S740,130 800,70 L800,160 L0,160 Z" fill="#ffffff22"/><path d="M0,120 C110,55 190,145 300,92 S500,35 610,88 S740,130 800,70" fill="none" stroke="url(#g)" stroke-width="4"/></svg>
+<div class="days"><span>Senin</span><span>Selasa</span><span>Rabu</span><b>Kamis</b><span>Jumat</span><span>Sabtu</span><span>Minggu</span></div>
+<div class="links"><a class="btn ghost" href="index.html">Kembali ke beranda</a><a class="btn" href="admin.html">Panel Admin</a></div>
+<p class="note">Halaman tampilan dengan data contoh. Belum terhubung ke data reservasi sungguhan dan belum ada autentikasi. Foto latar: Timur Kozmenko via Unsplash, lisensi Unsplash.</p></section>
+<aside><div class="actions" style="justify-content:flex-end"><span class="icon">＋</span><span class="icon">⌕</span><span class="icon">♡</span><span class="avatar">S</span></div><div class="cards"><article class="card"><small>Pendapatan minggu ini · contoh</small><div class="row"><h2>Rp8,4jt</h2><span class="pill cyan">Naik 12%</span></div><p>Dibanding minggu sebelumnya.</p></article><article class="card"><small>Performa ruangan · contoh</small><h3>VIP 7 paling ramai</h3><p>Okupansi 82 persen, terutama malam hari.</p></article><article class="card"><small>Persetujuan · contoh</small><h3>2 pengajuan menunggu</h3><p>Refund dan perubahan jadwal perlu keputusan SPV.</p><span class="pill pink">Tinjau</span></article><article class="card"><small>Laporan · contoh</small><h3>Ringkasan harian siap</h3><p>Reservasi, DP, member, dan poin dalam satu laporan.</p></article></div></aside>
+</div></main></body></html>
