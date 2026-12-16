@@ -143,12 +143,16 @@ function freeSlotsToday(roomId) {
 function renderRooms() {
   const grid = document.getElementById("roomGrid");
   grid.innerHTML = ROOMS.map(r => {
-    const av = r.reservable ? freeSlotsToday(r.id) : null;
-    const availHtml = av
-      ? (av.free > 0
-        ? `<span class="avail-badge"><span class="live-dot">●</span> Tersedia ${av.free} slot hari ini</span>`
-        : `<span class="avail-badge full">Penuh hari ini</span>`)
-      : `<span class="avail-badge">Walk-in, selalu buka</span>`;
+    // Angka ketersediaan hanya dari spreadsheet karyawan; tanpa data sheet
+    // (tab belum dibuat / belum termuat) tidak ada klaim slot kosong.
+    const av = r.reservable && liveSheet ? sheetFreeSlotsToday(r.id) : null;
+    const availHtml = !r.reservable
+      ? `<span class="avail-badge">Walk-in, selalu buka</span>`
+      : av
+        ? (av.free > 0
+          ? `<span class="avail-badge"><span class="live-dot">●</span> Tersedia ${av.free} slot hari ini</span>`
+          : `<span class="avail-badge full">Penuh hari ini</span>`)
+        : `<span class="avail-badge">${liveSheetMissing() ? "Jadwal hari ini belum dibuka, cek ke admin" : "Memuat ketersediaan live"}</span>`;
     return `
     <article class="room-card ${r.featured ? "featured" : ""}">
       <div class="room-media">
@@ -492,6 +496,8 @@ function updateHoursBadge() {
 const SHEET_ID = "160dVC-nxSzZU6m-SwUZdFSP8IguRb6QP76S5xN8zgbw";
 let liveSheet = null; // {rooms:7, occupied:[{room,hour}], fetchedAt}
 const sheetCache = {}; // dateKey -> occupied[] | null
+const sheetState = {}; // dateKey -> "ok" | "missing" (tab belum dibuat) | "error"
+let liveSheetDate = null; // tanggal yang sedang ditampilkan peta ketersediaan
 
 function sheetNameFor(d) {
   const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
@@ -522,46 +528,78 @@ async function fetchSheetFor(d) {
     const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
       "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(sheetNameFor(d)) + "&_=" + Date.now();
     const res = await fetch(url);
-    if (!res.ok) { sheetCache[key] = null; return null; }
+    if (!res.ok) { sheetCache[key] = null; sheetState[key] = "error"; return null; }
     const rows = parseCSV(await res.text());
     // Google mengembalikan sheet pertama bila tab tanggal yang diminta belum
-    // dibuat karyawan. Validasi judul tanggal di sel A1 agar data hari lain
-    // tidak pernah tampil sebagai jadwal tanggal ini.
-    const title = ((rows[0] || [])[0] || "").trim().toUpperCase();
-    if (!title.startsWith(sheetTitleFor(d))) { sheetCache[key] = null; return null; }
+    // dibuat karyawan. Validasi judul tanggal (mis. "RABU, 16 DESEMBER 2026",
+    // di baris awal tab) agar data hari lain tidak pernah tampil sebagai
+    // jadwal tanggal ini.
+    const expectedTitle = sheetTitleFor(d);
+    const titleFound = rows.slice(0, 8).some(r =>
+      r.some(c => (c || "").trim().toUpperCase().startsWith(expectedTitle)));
+    if (!titleFound) { sheetCache[key] = null; sheetState[key] = "missing"; return null; }
+    // Format tab karyawan (terverifikasi 16 Des 2026 pada tab SELASA 15/12):
+    // judul tanggal di baris 5; blok pertama berheader "Jam Mulai" untuk
+    // VIP 7, 8, 9; blok kedua untuk VIP 10, 11, 12, 13; 17 slot 09:00-01:00
+    // di bawah tiap header. Posisi kolom Status/Nama dibaca dari headernya
+    // sendiri (blok VIP 10 tidak punya kolom Status), jadi parser mengikuti
+    // format sheet, bukan nomor baris/kolom tetap.
     const occupied = [];
+    const headerRows = [];
     rows.forEach((r, ri) => {
-      // Baris 1-17: VIP 7, 8, 9 (blok mulai kolom 7, 14, 21).
-      // Baris 20-36: VIP 10, 11, 12, 13 (blok mulai kolom 0, 7, 14, 21).
-      const starts = ri < 20 ? [7, 14, 21] : [0, 7, 14, 21];
-      starts.forEach((col, bi) => {
-        const t = (r[col] || "").trim();
-        const status = (r[col + 3] || "").trim();
-        const name = (r[col + 4] || "").trim();
-        const m = t.match(/^(\d{1,2}):00$/);
-        if (!m) return;
-        // Terisi bila ada nama pelanggan atau status (Selesai/Bermain/dll),
-        // kecuali pembatalan eksplisit.
-        if (!name && !status) return;
-        if (/batal|cancel/i.test(status)) return;
-        let hour = Number(m[1]); if (hour < 9) hour += 24;
-        const room = (ri < 20 ? 0 : 3) + bi + 7; // VIP 7-13
-        if (!occupied.some(o => o.room === room && o.hour === hour))
-          occupied.push({ room, hour });
+      const cols = [];
+      r.forEach((c, ci) => { if ((c || "").trim() === "Jam Mulai") cols.push(ci); });
+      if (cols.length) headerRows.push({ ri, cols });
+    });
+    headerRows.slice(0, 2).forEach((header, block) => {
+      const firstRoom = block === 0 ? 7 : 10;
+      header.cols.forEach((col, bi) => {
+        const room = firstRoom + bi;
+        if (room > 13) return;
+        // Kolom Status/Nama milik blok ini: cari di antara kolom Jam Mulai
+        // ini dan kolom Jam Mulai berikutnya pada baris header yang sama.
+        const nextCol = header.cols[bi + 1] ?? rows[header.ri].length;
+        let statusCol = -1, nameCol = -1;
+        for (let ci = col; ci < nextCol; ci++) {
+          const h = (rows[header.ri][ci] || "").trim();
+          if (h === "Status") statusCol = ci;
+          if (h === "Nama") nameCol = ci;
+        }
+        for (let ri = header.ri + 1; ri < rows.length; ri++) {
+          const r = rows[ri];
+          const t = (r[col] || "").trim();
+          const m = t.match(/^(\d{1,2}):00$/);
+          if (!m) break; // slot habis, blok selesai
+          const status = statusCol >= 0 ? (r[statusCol] || "").trim() : "";
+          const name = nameCol >= 0 ? (r[nameCol] || "").trim() : "";
+          // Terisi bila ada nama pelanggan atau status (Selesai/Bermain/dll),
+          // kecuali pembatalan eksplisit. Nama/status tidak pernah ditampilkan.
+          if (!name && !status) continue;
+          if (/batal|cancel/i.test(status)) continue;
+          let hour = Number(m[1]); if (hour < 9) hour += 24;
+          if (!occupied.some(o => o.room === room && o.hour === hour))
+            occupied.push({ room, hour });
+        }
       });
     });
     sheetCache[key] = occupied;
+    sheetState[key] = "ok";
     return occupied;
-  } catch (e) { sheetCache[key] = null; return null; }
+  } catch (e) { sheetCache[key] = null; sheetState[key] = "error"; return null; }
 }
 async function fetchLiveSheet() {
   const now = new Date();
   const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
+  liveSheetDate = d;
   delete sheetCache[dateKey(d)];
   const occupied = await fetchSheetFor(d);
-  if (!occupied) return;
-  liveSheet = { rooms: 7, occupied, fetchedAt: new Date() };
+  // Tab belum dibuat / gagal dibaca: peta dikosongkan dan pesan alasannya
+  // ditampilkan, bukan angka ketersediaan dari data lokal.
+  liveSheet = occupied ? { rooms: 7, occupied, fetchedAt: new Date() } : null;
   renderLive(); renderHeroStats(); renderRooms(); renderVipRooms(); renderSlots();
+}
+function liveSheetMissing() {
+  return !liveSheet && liveSheetDate && sheetState[dateKey(liveSheetDate)] === "missing";
 }
 function sheetTaken(vipRoom, date, start, dur) {
   const occ = sheetCache[date];
@@ -572,7 +610,12 @@ function sheetTaken(vipRoom, date, start, dur) {
 function renderVipRooms() {
   const grid = document.getElementById("vipRoomGrid");
   if (!grid) return;
-  if (!liveSheet) { grid.innerHTML = `<p class="empty-note">Jadwal live belum termuat.</p>`; return; }
+  if (!liveSheet) {
+    grid.innerHTML = liveSheetMissing()
+      ? `<p class="empty-note">Jadwal hari ini (${sheetNameFor(liveSheetDate)}) belum dibuka di spreadsheet karyawan. Ketersediaan ruangan mengikuti konfirmasi admin.</p>`
+      : `<p class="empty-note">Jadwal live belum termuat.</p>`;
+    return;
+  }
   const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
   grid.innerHTML = [7,8,9,10,11,12,13].map(n => {
     const occ = new Set(liveSheet.occupied.filter(o => o.room === n).map(o => o.hour));
@@ -588,6 +631,18 @@ function renderVipRooms() {
       <div class="slot-scale"><span>09.00</span><span>02.00</span></div>
     </article>`;
   }).join("");
+}
+
+function sheetFreeSlotsToday(roomId) {
+  const rooms = roomId === "vip-ps5" ? [7, 13] : [8, 9, 10, 11, 12];
+  const now = new Date();
+  let cur = now.getHours(); if (cur < 2) cur += 24;
+  const occ = new Set(liveSheet.occupied.map(o => o.room + ":" + o.hour));
+  let free = 0;
+  rooms.forEach(room => {
+    for (let h = Math.max(9, cur + 1); h < 26; h++) if (!occ.has(room + ":" + h)) free++;
+  });
+  return { free };
 }
 
 function liveSummary() {
@@ -620,10 +675,11 @@ function renderLive() {
     if (track) track.innerHTML = (items.join("") + items.join(""));
     return;
   }
-  if (note) note.textContent = "Jadwal live belum termuat. Ketersediaan slot mengikuti konfirmasi admin, hubungi WhatsApp Admin untuk memastikan.";
-  const vip5 = freeSlotsToday("vip-ps5");
+  if (note) note.textContent = liveSheetMissing()
+    ? `Tab jadwal ${sheetNameFor(liveSheetDate)} belum dibuat karyawan, jadi peta ketersediaan hari ini belum bisa ditampilkan. Hubungi WhatsApp Admin untuk memastikan slot kosong.`
+    : "Jadwal live belum termuat. Ketersediaan slot mengikuti konfirmasi admin, hubungi WhatsApp Admin untuk memastikan.";
   const items = [
-    `<span>VIP PS5 tersisa <b>${vip5.free} slot</b> hari ini</span>`,
+    `<span>${liveSheetMissing() ? "Jadwal hari ini belum dibuka, cek slot kosong ke admin" : "Jadwal live belum termuat, cek slot kosong ke admin"}</span>`,
     `<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`,
     `<span>DP 50%, kode reservasi langsung terbit setelah disimpan</span>`,
   ];
@@ -641,13 +697,13 @@ function renderHeroStats() {
       : "Semua ruangan VIP terisi sekarang";
     return;
   }
-  const vip4 = freeSlotsToday("vip-ps4");
-  const vip5 = freeSlotsToday("vip-ps5");
-  const total = vip4.free + vip5.free;
+  // Tanpa data sheet tidak ada angka slot yang bisa diklaim.
   const stat = document.getElementById("statFree");
   const live = document.getElementById("heroLiveCount");
-  if (stat) stat.textContent = total;
-  if (live) live.textContent = total > 0 ? `${total} slot tersisa hari ini` : "Slot hari ini penuh, coba besok";
+  if (stat) stat.textContent = "–";
+  if (live) live.textContent = liveSheetMissing()
+    ? "jadwal hari ini belum dibuka, cek ke admin"
+    : "memuat jadwal live dari spreadsheet karyawan";
 }
 
 /* Hero: artwork membesar mengikuti scroll (efek scroll-expansion, 21st.dev) */
