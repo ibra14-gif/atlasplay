@@ -919,3 +919,64 @@ h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;letter-spacing:-.02e
   .footer{padding-top:48px;padding-bottom:28px}
   .footer-base{margin-top:36px}
 }
+
+/* ---------- Dropdown kustom glass neon (16 Des 2026) ----------
+   Menggantikan daftar bawaan browser (putih, sorotan biru) pada Ruangan VIP,
+   Nomor ruangan, dan Status member. Select asli tetap ada sebagai sumber
+   nilai, hanya disembunyikan secara visual. */
+:root{color-scheme:dark}
+.field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.85;cursor:pointer}
+.glass-select{position:relative}
+.glass-select>select{
+  position:absolute;inset:0;width:1px;height:1px;opacity:0;pointer-events:none;
+}
+.glass-select-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 18px;border-radius:999px;color:#fff;text-align:left;font-size:15px;
+  background:linear-gradient(145deg,rgba(139,82,255,.55),rgba(80,40,220,.42));
+  border:1px solid rgba(255,255,255,.38);
+  backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(122,60,255,.35);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.glass-select-btn:hover{border-color:rgba(255,255,255,.65)}
+.glass-select-btn:focus-visible,.glass-select.open .glass-select-btn{
+  outline:none;border-color:#7df3ff;
+  box-shadow:0 0 0 3px rgba(0,207,255,.28),0 0 24px rgba(122,60,255,.5),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.glass-select-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glass-select-chevron{
+  flex-shrink:0;width:9px;height:9px;margin-right:4px;
+  border-right:2px solid #fff;border-bottom:2px solid #fff;
+  transform:rotate(45deg) translateY(-2px);transition:transform .2s;
+}
+.glass-select.open .glass-select-chevron{transform:rotate(225deg) translateY(-1px)}
+.glass-select-list{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:80;
+  margin:0;padding:8px;list-style:none;max-height:288px;overflow-y:auto;
+  border-radius:22px;color:#fff;
+  background:linear-gradient(160deg,rgba(22,16,84,.90),rgba(48,12,98,.92));
+  border:1px solid rgba(255,255,255,.24);
+  backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 24px 60px rgba(5,2,40,.65),inset 0 1px 0 rgba(255,255,255,.22);
+  animation:glassSelectIn .18s ease-out;
+}
+.glass-select-list[hidden]{display:none}
+@keyframes glassSelectIn{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
+.glass-select-option{
+  padding:11px 16px;border-radius:999px;cursor:pointer;font-size:15px;color:#eef0ff;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  transition:background .15s,color .15s;
+}
+.glass-select-option:hover,.glass-select-option.active{
+  background:linear-gradient(90deg,rgba(122,60,255,.85),rgba(255,0,200,.75));color:#fff;
+}
+.glass-select-option.selected{
+  background:linear-gradient(90deg,#7a3cff,#ff00c8);color:#fff;font-weight:700;
+  box-shadow:0 8px 22px rgba(255,0,200,.35);
+}
+.glass-select-option.selected::after{content:"✓";font-weight:800}
+@media (prefers-reduced-motion:reduce){
+  .glass-select-list{animation:none}
+  .glass-select-chevron,.glass-select-btn,.glass-select-option{transition:none}
+}

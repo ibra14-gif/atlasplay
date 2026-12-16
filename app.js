@@ -832,8 +832,135 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter") lookup();
   });
 
+  initGlassSelects();
   syncStep1();
 });
+
+/* ---------- Dropdown kustom glass neon ----------
+   Select asli tetap sumber nilai dan event change, jadi logika reservasi
+   tidak berubah. Tombol pill kaca dan daftar panel kaca hanya tampilan. */
+function initGlassSelects() {
+  document.querySelectorAll(".field select").forEach(select => {
+    if (select.dataset.glassSelect) return;
+    select.dataset.glassSelect = "1";
+    const wrap = document.createElement("div");
+    wrap.className = "glass-select";
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "glass-select-btn";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const labelText = document.querySelector(`label[for="${select.id}"]`);
+    if (labelText) btn.setAttribute("aria-label", labelText.textContent.trim());
+    btn.innerHTML = '<span class="glass-select-label"></span><span class="glass-select-chevron" aria-hidden="true"></span>';
+    const list = document.createElement("ul");
+    list.className = "glass-select-list";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    wrap.append(btn, list);
+    const label = btn.querySelector(".glass-select-label");
+    let activeIndex = -1;
+
+    const options = () => [...select.options];
+    const sync = () => {
+      const opts = options();
+      const current = opts[select.selectedIndex] || opts[0];
+      label.textContent = current ? current.textContent : "";
+      [...list.children].forEach((li, i) => {
+        const selected = i === select.selectedIndex;
+        li.classList.toggle("selected", selected);
+        li.setAttribute("aria-selected", selected ? "true" : "false");
+        li.classList.toggle("active", i === activeIndex);
+      });
+    };
+    const rebuild = () => {
+      list.innerHTML = "";
+      options().forEach((opt, i) => {
+        const li = document.createElement("li");
+        li.className = "glass-select-option";
+        li.setAttribute("role", "option");
+        li.id = `${select.id}-opt-${i}`;
+        li.textContent = opt.textContent;
+        li.addEventListener("mouseenter", () => { activeIndex = i; sync(); });
+        li.addEventListener("click", () => choose(i));
+        list.appendChild(li);
+      });
+      sync();
+    };
+    const setOpen = open => {
+      list.hidden = !open;
+      wrap.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        document.querySelectorAll(".glass-select.open").forEach(other => {
+          if (other !== wrap) other.querySelector(".glass-select-btn").click();
+        });
+        activeIndex = Math.max(0, select.selectedIndex);
+        sync();
+      } else {
+        btn.removeAttribute("aria-activedescendant");
+      }
+    };
+    const choose = i => {
+      const opt = options()[i];
+      if (!opt) return;
+      const changed = select.value !== opt.value;
+      select.value = opt.value;
+      activeIndex = i;
+      sync();
+      setOpen(false);
+      btn.focus();
+      if (changed) select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    btn.addEventListener("click", () => setOpen(list.hidden));
+    btn.addEventListener("keydown", e => {
+      const opts = options();
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) { setOpen(true); return; }
+        activeIndex = e.key === "ArrowDown"
+          ? Math.min(opts.length - 1, activeIndex + 1)
+          : Math.max(0, activeIndex - 1);
+        sync();
+        btn.setAttribute("aria-activedescendant", `${select.id}-opt-${activeIndex}`);
+        list.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Home" || e.key === "End") {
+        if (list.hidden) return;
+        e.preventDefault();
+        activeIndex = e.key === "Home" ? 0 : opts.length - 1;
+        sync();
+        btn.setAttribute("aria-activedescendant", `${select.id}-opt-${activeIndex}`);
+      } else if ((e.key === "Enter" || e.key === " ") && !list.hidden) {
+        e.preventDefault();
+        choose(activeIndex);
+      } else if (e.key === "Escape" && !list.hidden) {
+        e.preventDefault();
+        setOpen(false);
+      } else if (e.key === "Tab" && !list.hidden) {
+        setOpen(false);
+      }
+    });
+    document.addEventListener("click", e => {
+      if (!wrap.contains(e.target) && !list.hidden) setOpen(false);
+    });
+    if (labelText) labelText.addEventListener("click", e => { e.preventDefault(); btn.focus(); setOpen(list.hidden); });
+    select.addEventListener("change", sync);
+    new MutationObserver(rebuild).observe(select, { childList: true });
+    // Nilai yang diubah dari kode lain (kartu ruangan, kartu game) ikut tersinkron.
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    Object.defineProperty(select, "value", {
+      get() { return descriptor.get.call(this); },
+      set(v) { descriptor.set.call(this, v); sync(); },
+      configurable: true
+    });
+    rebuild();
+  });
+}
 
 function currentChip() {
   const active = document.querySelector("#heroChips .chip.active");
