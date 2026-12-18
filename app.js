@@ -535,8 +535,24 @@ async function fetchSheetFor(d) {
     // di baris awal tab) agar data hari lain tidak pernah tampil sebagai
     // jadwal tanggal ini.
     const expectedTitle = sheetTitleFor(d);
+    // Karyawan kadang menyalin tab hari sebelumnya dan lupa mengganti judul
+    // tanggal di dalam tab (terjadi pada tab SABTU 19/12, judulnya masih
+    // KAMIS 17/12). Judul basi beberapa hari sebelumnya tetap diterima agar
+    // tab yang sebenarnya ada terbaca; tab fallback gviz (tab pertama,
+    // judulnya jauh lebih lama) tetap ditolak sebagai "missing".
+    const bulanIdx = { JANUARI:0, FEBRUARI:1, MARET:2, APRIL:3, MEI:4, JUNI:5,
+      JULI:6, AGUSTUS:7, SEPTEMBER:8, OKTOBER:9, NOVEMBER:10, DESEMBER:11 };
     const titleFound = rows.slice(0, 8).some(r =>
-      r.some(c => (c || "").trim().toUpperCase().startsWith(expectedTitle)));
+      r.some(c => {
+        const t = (c || "").trim().toUpperCase();
+        if (t.startsWith(expectedTitle)) return true;
+        const m = t.match(/^(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
+        if (!m || !(m[2] in bulanIdx)) return false;
+        const titleDate = new Date(Number(m[3]), bulanIdx[m[2]], Number(m[1]));
+        const reqDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const diffDays = Math.round((reqDate - titleDate) / 86400000);
+        return diffDays > 0 && diffDays <= 7;
+      }));
     if (!titleFound) { sheetCache[key] = null; sheetState[key] = "missing"; return null; }
     // Format tab karyawan (terverifikasi 16 Des 2026 pada tab SELASA 15/12):
     // judul tanggal di baris 5; blok pertama berheader "Jam Mulai" untuk
