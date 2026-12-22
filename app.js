@@ -525,11 +525,20 @@ async function fetchSheetFor(d) {
   const key = dateKey(d);
   if (key in sheetCache) return sheetCache[key];
   try {
-    const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
-      "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(sheetNameFor(d)) + "&_=" + Date.now();
-    const res = await fetch(url);
-    if (!res.ok) { sheetCache[key] = null; sheetState[key] = "error"; return null; }
-    const rows = parseCSV(await res.text());
+    // Karyawan kadang menyalin tab hari sebelumnya untuk tanggal baru tetapi
+    // belum mengganti nama tabnya (terjadi 23 Des 2026: tab "Salinan dari
+    // SELASA 22/12" yang judul di dalamnya sudah "RABU, 23 DESEMBER 2026").
+    // Tab salinan seperti itu ikut dicoba, tetapi hanya diterima bila judul
+    // tanggal di dalamnya persis tanggal yang diminta, karena nama tabnya
+    // sendiri tidak menunjukkan tanggal tujuan.
+    const prev = new Date(d); prev.setDate(prev.getDate() - 1);
+    const prev2 = new Date(d); prev2.setDate(prev2.getDate() - 2);
+    const candidates = [
+      { name: sheetNameFor(d), exactTitleOnly: false },
+      { name: "Salinan dari " + sheetNameFor(prev), exactTitleOnly: true },
+      { name: "Copy of " + sheetNameFor(prev), exactTitleOnly: true },
+      { name: "Salinan dari Salinan dari " + sheetNameFor(prev2), exactTitleOnly: true },
+    ];
     // Google mengembalikan sheet pertama bila tab tanggal yang diminta belum
     // dibuat karyawan. Validasi judul tanggal (mis. "RABU, 16 DESEMBER 2026",
     // di baris awal tab) agar data hari lain tidak pernah tampil sebagai
@@ -537,23 +546,40 @@ async function fetchSheetFor(d) {
     const expectedTitle = sheetTitleFor(d);
     // Karyawan kadang menyalin tab hari sebelumnya dan lupa mengganti judul
     // tanggal di dalam tab (terjadi pada tab SABTU 19/12, judulnya masih
-    // KAMIS 17/12). Judul basi beberapa hari sebelumnya tetap diterima agar
-    // tab yang sebenarnya ada terbaca; tab fallback gviz (tab pertama,
-    // judulnya jauh lebih lama) tetap ditolak sebagai "missing".
+    // KAMIS 17/12). Untuk tab yang namanya sudah benar, judul basi beberapa
+    // hari sebelumnya tetap diterima agar tab yang sebenarnya ada terbaca;
+    // tab fallback gviz (tab pertama, judulnya jauh lebih lama) tetap
+    // ditolak sebagai "missing".
     const bulanIdx = { JANUARI:0, FEBRUARI:1, MARET:2, APRIL:3, MEI:4, JUNI:5,
       JULI:6, AGUSTUS:7, SEPTEMBER:8, OKTOBER:9, NOVEMBER:10, DESEMBER:11 };
-    const titleFound = rows.slice(0, 8).some(r =>
-      r.some(c => {
-        const t = (c || "").trim().toUpperCase();
-        if (t.startsWith(expectedTitle)) return true;
-        const m = t.match(/^(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
-        if (!m || !(m[2] in bulanIdx)) return false;
-        const titleDate = new Date(Number(m[3]), bulanIdx[m[2]], Number(m[1]));
-        const reqDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        const diffDays = Math.round((reqDate - titleDate) / 86400000);
-        return diffDays > 0 && diffDays <= 7;
-      }));
-    if (!titleFound) { sheetCache[key] = null; sheetState[key] = "missing"; return null; }
+    let rows = null;
+    let sawResponse = false;
+    for (const cand of candidates) {
+      const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+        "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(cand.name) + "&_=" + Date.now();
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      sawResponse = true;
+      const candRows = parseCSV(await res.text());
+      const titleFound = candRows.slice(0, 8).some(r =>
+        r.some(c => {
+          const t = (c || "").trim().toUpperCase();
+          if (t.startsWith(expectedTitle)) return true;
+          if (cand.exactTitleOnly) return false;
+          const m = t.match(/^(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
+          if (!m || !(m[2] in bulanIdx)) return false;
+          const titleDate = new Date(Number(m[3]), bulanIdx[m[2]], Number(m[1]));
+          const reqDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          const diffDays = Math.round((reqDate - titleDate) / 86400000);
+          return diffDays > 0 && diffDays <= 7;
+        }));
+      if (titleFound) { rows = candRows; break; }
+    }
+    if (!rows) {
+      sheetCache[key] = null;
+      sheetState[key] = sawResponse ? "missing" : "error";
+      return null;
+    }
     // Format tab karyawan (terverifikasi 16 Des 2026 pada tab SELASA 15/12):
     // judul tanggal di baris 5; blok pertama berheader "Jam Mulai" untuk
     // VIP 7, 8, 9; blok kedua untuk VIP 10, 11, 12, 13; 17 slot 09:00-01:00
