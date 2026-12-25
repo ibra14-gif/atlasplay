@@ -7,7 +7,7 @@
 <meta name="description" content="Reservasi ruangan VIP PlayStation di Atlas Happy Gaming. Cek ketersediaan real-time, pilih game, bayar DP, dan dapatkan kode reservasi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="stylesheet" href="styles.css">
@@ -23,15 +23,9 @@
       <div class="topbar-inner">
         <a href="#beranda" class="brand" aria-label="AtlasPlay - Beranda">
           <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-            <defs>
-              <linearGradient id="logoGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#00D9FF"/>
-                <stop offset=".5" stop-color="#7A3CFF"/>
-                <stop offset="1" stop-color="#FF00A8"/>
-              </linearGradient>
-            </defs>
-            <path fill="url(#logoGrad)" d="M24 4 44 42h-8.6l-3.4-7.2H16L12.6 42H4L24 4zm0 14.4L18.9 30h10.2L24 18.4z"/>
-            <path fill="#fff" d="M14 27.6h20l-2.2 4.4H16.2L14 27.6z" opacity=".85"/>
+            
+            <path fill="#f0a832" d="M24 4 44 42h-8.6l-3.4-7.2H16L12.6 42H4L24 4zm0 14.4L18.9 30h10.2L24 18.4z"/>
+            
           </svg>
           <span class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></span>
         </a>
@@ -65,18 +59,18 @@
       <section class="hero" id="hero">
         <div class="hero-bg" id="heroBg"></div>
         <div class="hero-inner">
-          <p class="hero-kicker"><span class="dot"></span> Atlas Happy Gaming , Yogyakarta , <span id="heroLiveCount">3 slot tersisa hari ini</span></p>
-          <h1>MAIN TANPA ANTRI.<br><span class="grad-text">BOOKING 1 MENIT.</span></h1>
-          <p class="hero-sub">Ruangan VIP PlayStation dengan ketersediaan real-time. Pilih ruangan, pilih game, bayar DP, datang tinggal main.</p>
+          <p class="hero-kicker"><span class="dot"></span> Atlas Happy Gaming, Yogyakarta. <span id="heroLiveCount">Memuat jadwal hari ini</span></p>
+          <h1>Ruangan VIP kosong? <span class="grad-text">Cek jamnya, booking, datang.</span></h1>
+          <p class="hero-sub">Tujuh ruangan VIP, VIP 7 sampai 13, buka setiap hari 09.00 sampai 02.00. Jadwal di halaman ini sama dengan jadwal karyawan, jadi jam yang kosong di sini memang kosong.</p>
           <div class="hero-actions">
-            <a href="#reservasi" class="btn btn-gradient btn-lg">Booking Kilat</a>
+            <a href="#reservasi" class="btn btn-gradient btn-lg">Booking ruangan</a>
             <a href="#ruangan" class="btn btn-ghost btn-lg">Lihat Ruangan</a>
           </div>
           <div class="hero-stats" id="heroStats">
             <div><strong id="statFree">–</strong><span>slot kosong hari ini</span></div>
-            <div><strong>12</strong><span>game populer</span></div>
+            <div><strong>7</strong><span>ruangan VIP</span></div>
             <div><strong>Rp11rb</strong><span>mulai / jam</span></div>
-            <div><strong>15 mnt</strong><span>batas keterlambatan</span></div>
+            <div><strong>02.00</strong><span>tutup tiap malam</span></div>
           </div>
         </div>
       </section>
@@ -86,13 +80,26 @@
         <div class="ticker-track" id="tickerTrack"><!-- diisi JS --></div>
       </div>
 
+      <!-- LIVE: peta ketersediaan publik, tanpa data pemesan -->
+      <section class="section" id="live">
+        <div class="section-head">
+          <h2>Jadwal hari ini</h2>
+          <p class="section-sub">Satu baris per ruangan, satu kotak per jam dari 09.00 sampai 02.00. Yang ditampilkan hanya kosong atau terisi, tanpa nama, nomor HP, kode, atau game pemesan.</p>
+        </div>
+        <div class="slot-legend" aria-label="Keterangan warna slot">
+          <span><i class="legend-dot free"></i> Kosong</span>
+          <span><i class="legend-dot taken"></i> Terisi</span>
+          <span><i class="legend-dot now"></i> Jam sekarang</span>
+        </div>
+        <div class="vip-live-grid" id="vipRoomGrid"><!-- diisi JS dari jadwal spreadsheet karyawan --></div>
+        <p class="fineprint center" id="liveNote">Memuat jadwal live dari spreadsheet karyawan Atlas.</p>
+      </section>
+
       <!-- RUANGAN -->
       <section class="section" id="ruangan">
-        <p class="watermark" aria-hidden="true">Arena</p>
         <div class="section-head">
-          <p class="eyebrow">01 , Pilih ruanganmu</p>
-          <h2>PILIH <span class="grad-text">ARENAMU</span></h2>
-          <p class="section-sub">Tiga arena, satu template yang sama: foto ruangan, ketersediaan hari ini, harga per jam, dan tombol reservasi. Tidak ada yang disembunyikan.</p>
+          <h2>Ruangan dan harga</h2>
+          <p class="section-sub">VIP PS5, VIP PS4, dan area reguler walk-in. Harga per jam dan paket 1 sampai 3 jam tertulis apa adanya.</p>
         </div>
         <div class="room-grid" id="roomGrid"><!-- diisi JS --></div>
         <p class="fineprint center">Jam operasional: setiap hari 09.00&ndash;02.00. Area Reguler adalah area bermain umum tanpa ruangan khusus dan <strong>tidak tersedia reservasi</strong>, datang langsung (walk-in). Reservasi hanya untuk ruangan VIP.</p>
@@ -100,12 +107,10 @@
 
       <!-- GAME -->
       <section class="section" id="game">
-        <p class="watermark" aria-hidden="true">Game</p>
         <div class="section-head">
           <div>
-            <p class="eyebrow">02 , Pilih gamemu</p>
-            <h2>GAME YANG LAGI <span class="grad-text">DIMAINKAN</span></h2>
-            <p class="section-sub">Game PS5 dan PS4 terlaris 2026, pilih saat reservasi. Sistem memastikan game tersedia di ruangan yang kamu pilih.</p>
+            <h2>Game di rak</h2>
+            <p class="section-sub">Pilih game saat reservasi. Klik cover untuk langsung memasukkannya ke formulir.</p>
           </div>
           <div class="game-search">
             <input type="search" id="gameSearch" placeholder="Cari judul game..." aria-label="Cari judul game">
@@ -123,30 +128,12 @@
         <p class="fineprint">Cover dan karakter game adalah milik pemegang hak cipta masing-masing dan ditampilkan sebagai informasi katalog. Daftar game lengkap dikelola staf Atlas.</p>
       </section>
 
-      <!-- LIVE: peta ketersediaan publik, tanpa data pemesan -->
-      <section class="section" id="live">
-        <p class="watermark" aria-hidden="true">Live</p>
-        <div class="section-head">
-          <p class="eyebrow">Arena sedang ramai</p>
-          <h2>KETERSEDIAAN <span class="grad-text">SLOT</span></h2>
-          <p class="section-sub">Lihat ruangan dan jam mana yang masih kosong hari ini, langsung dari jadwal Atlas. Demi privasi pemesan, yang ditampilkan hanya status slotnya, tanpa kode reservasi, game, atau nama.</p>
-        </div>
-        <div class="slot-legend" aria-label="Keterangan warna slot">
-          <span><i class="legend-dot free"></i> Kosong</span>
-          <span><i class="legend-dot taken"></i> Terisi</span>
-          <span><i class="legend-dot now"></i> Jam sekarang</span>
-        </div>
-        <div class="vip-live-grid" id="vipRoomGrid"><!-- diisi JS dari jadwal spreadsheet karyawan --></div>
-        <p class="fineprint center" id="liveNote">Memuat jadwal live dari spreadsheet karyawan Atlas.</p>
-      </section>
 
       <!-- RESERVASI -->
       <section class="section" id="reservasi">
-        <p class="watermark" aria-hidden="true">Booking</p>
         <div class="section-head">
-          <p class="eyebrow">03 , Amankan slotmu</p>
-          <h2>BOOKING <span class="grad-text">KILAT</span></h2>
-          <p class="section-sub">Tiga langkah saja: pilih ruangan dan jadwal, isi data dan game, lalu konfirmasi. Kode reservasi diterbitkan setelah tersimpan.</p>
+          <h2>Booking ruangan</h2>
+          <p class="section-sub">Pilih ruangan dan jam yang masih kosong, isi nama dan nomor HP, lalu simpan. Kode reservasi keluar setelah tersimpan, tunjukkan ke kasir saat datang.</p>
         </div>
 
         <div class="wizard" id="wizard">
@@ -274,34 +261,26 @@
 
       <!-- BENTO ARENA -->
       <section class="section" id="arena">
-        <p class="watermark" aria-hidden="true">Arena</p>
         <div class="section-head">
-          <p class="eyebrow">Di dalam arena</p>
-          <h2>BUKAN SEKADAR <span class="grad-text">RENTAL</span></h2>
-          <p class="section-sub">Satu ruangan, semua hiburan. Main, nonton, atau sekadar nongkrong, fasilitasnya sudah termasuk.</p>
+          <h2>Di dalam ruangan</h2>
+          <p class="section-sub">Fasilitas yang memang ada di ruangan VIP, bukan daftar janji.</p>
         </div>
-        <div class="bento">
-          <article class="bento-big">
-            <img src="https://i.pinimg.com/originals/0f/b3/ff/0fb3ffc90988fbe1459211fe62014026.jpg" alt="Ruangan VIP Atlas Happy Gaming" referrerpolicy="no-referrer">
-            <div class="bento-big-body">
-              <span class="badge badge-vip">VIP PS5 , Smart TV 4K 43&Prime;</span>
-              <h3>Ruangan VIP, sofa, AC private, 2&ndash;4 orang</h3>
-              <p>PS5, Netflix, YouTube, Nintendo. Satu ruangan, satu grup, tanpa gangguan.</p>
-            </div>
-          </article>
-          <article class="bento-tile"><span class="bento-ico">&#9654;</span><h3>Netflix &amp; YouTube</h3><p>Nonton bareng di TV 4K saat istirahat main.</p></article>
-          <article class="bento-tile"><span class="bento-ico">&#127918;</span><h3>Nintendo</h3><p>Party game buat rame-rame, selain PS.</p></article>
-          <article class="bento-tile"><span class="bento-ico">&#9733;</span><h3>Member &amp; poin</h3><p>Main berkali-kali, kumpulkan poin member.</p></article>
-          <article class="bento-tile"><span class="bento-ico">&#128336;</span><h3>Buka sampai larut</h3><p>Setiap hari 09.00&ndash;02.00, slot malam sampai lewat tengah malam.</p></article>
+        <figure class="facility-photo">
+          <img src="https://i.pinimg.com/originals/0f/b3/ff/0fb3ffc90988fbe1459211fe62014026.jpg" alt="Ruangan VIP Atlas Happy Gaming" referrerpolicy="no-referrer">
+          <figcaption>Ruangan VIP PS5, Smart TV 4K 43 inci, sofa dan AC sendiri, muat 2 sampai 4 orang.</figcaption>
+        </figure>
+        <div class="facility-list">
+          <article><h3>Netflix dan YouTube</h3><p>Nonton bareng di TV yang sama saat istirahat main, tanpa pindah ruangan.</p></article>
+          <article><h3>Nintendo</h3><p>Party game buat rame-rame, selain PS5 dan PS4.</p></article>
+          <article><h3>Member dan poin</h3><p>Yang sering main bisa mengumpulkan poin member. Tanyakan ke kasir saat check-in.</p></article>
+          <article><h3>Sampai jam 02.00</h3><p>Slot malam lewat tengah malam tetap bisa dibooking selama jadwal karyawan hari itu sudah dibuka.</p></article>
         </div>
       </section>
 
       <!-- RESERVASIKU -->
       <section class="section" id="reservasiku">
-        <p class="watermark" aria-hidden="true">Status</p>
         <div class="section-head center">
-          <p class="eyebrow">Cek status</p>
-          <h2>RESERVASIKU</h2>
+          <h2>Cek reservasiku</h2>
           <p class="section-sub">Masukkan kode reservasi atau nomor HP untuk melihat status, status DP, dan membatalkan reservasi.</p>
         </div>
         <div class="lookup">
@@ -318,7 +297,7 @@
       <div class="footer-grid">
         <div>
           <div class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></div>
-          <p>Enter the arena, prove your power.</p>
+          <p>Rental VIP PlayStation di Yogyakarta, buka 09.00 sampai 02.00.</p>
           <p class="fineprint">AtlasPlay adalah sistem reservasi VIP berbasis web untuk Atlas Happy Gaming, dikembangkan berdasarkan SKPL Project Akhir Praktikum Rekayasa Kebutuhan Perangkat Lunak, S1 Sistem Informasi, UPN &ldquo;Veteran&rdquo; Yogyakarta.</p>
         </div>
         <div>
