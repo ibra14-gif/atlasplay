@@ -85,7 +85,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 
 /* Hero: pernyataan counter + foto ruangan di kanan */
 .hero{width:100vw;margin-left:calc(50% - 50vw);padding:0 max(32px,calc((100vw - 1180px)/2 + 32px));border-bottom:1px solid var(--line);background:var(--bg-2);position:relative;overflow:hidden}
-.hero-bg{position:absolute;top:0;right:0;bottom:0;width:44%;background:url("https://i.pinimg.com/originals/0f/b3/ff/0fb3ffc90988fbe1459211fe62014026.jpg") center/cover no-repeat;opacity:.9}
+.hero-bg{position:absolute;top:0;right:0;bottom:0;width:44%;background:url("assets/ruangan-vip-atlas.svg") 50% 42%/cover no-repeat;opacity:.9}
 .hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg-2) 0%,rgba(27,26,23,.25) 45%,rgba(20,19,17,.35) 100%)}
 .hero-inner{position:relative;z-index:2;padding:72px 0 60px;max-width:640px}
 .hero-kicker{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin-bottom:18px}
@@ -143,7 +143,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .room-grid{border-top:2px solid var(--line-strong)}
 .room-card{display:grid;grid-template-columns:280px 1fr;gap:0;border-bottom:1px solid var(--line);padding:26px 0}
 .room-media{position:relative;height:190px;border-radius:8px;overflow:hidden;margin-right:30px}
-.room-media img{width:100%;height:100%;object-fit:cover}
+.room-media img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .avail-badge{position:absolute;left:10px;bottom:10px;font-size:12.5px;font-weight:600;background:rgba(20,19,17,.88);color:var(--free);padding:5px 10px;border-radius:4px}
 .avail-badge.full{color:#e08a7d}
 .avail-badge .live-dot{color:var(--free)}
@@ -253,8 +253,8 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
 .facility-list article{display:grid;grid-template-columns:260px 1fr;gap:26px;padding:20px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .facility-list h3{font-size:26px;font-weight:700}
 .facility-list p{color:var(--muted);max-width:620px}
-.facility-photo{height:300px;border-radius:8px;overflow:hidden;margin-bottom:8px}
-.facility-photo img{width:100%;height:100%;object-fit:cover}
+.facility-photo{margin:0 0 8px}
+.facility-photo img{display:block;width:min(720px,100%);height:460px;object-fit:cover;object-position:50% 42%;border-radius:8px}
 .facility-photo figcaption{font-size:13px;color:var(--muted-2);margin-top:8px}
 
 /* Lookup */
@@ -391,6 +391,7 @@ input,select{font-family:inherit;font-size:15px;color:var(--text)}
   .wizard{padding:22px 18px}
   .steps li{font-size:13px}
   .steps li span{width:28px;height:28px;font-size:15px}
+  .facility-photo img{height:340px}
   .facility-list article{grid-template-columns:1fr;gap:6px}
   .footer-grid{grid-template-columns:1fr}
   .section-head:has(.game-search){flex-direction:column;align-items:flex-start}

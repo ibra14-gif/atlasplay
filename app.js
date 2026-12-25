@@ -12,7 +12,7 @@
 "use strict";
 
 /* ---------- Data master (dari SKPL Tabel 4.2.1.1 & pricelist IG Atlas) ---------- */
-const ROOM_IMG = "https://i.pinimg.com/originals/0f/b3/ff/0fb3ffc90988fbe1459211fe62014026.jpg";
+const ROOM_IMG = "assets/ruangan-vip-atlas.svg"; // foto ruangan asli Atlas Happy Gaming via Google Maps
 const ROOMS = [
   {
     id: "vip-ps5", name: "VIP PS5", tag: "Paling diminati", img: ROOM_IMG,
