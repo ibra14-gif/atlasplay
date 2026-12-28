@@ -59,19 +59,72 @@ function empty(text) {
   return `<p class="blank">${text}</p>`;
 }
 function renderSettings() {
-  $("accounts").innerHTML = admins.map(a => line(esc(a.email),
+  $("accounts").innerHTML = admins.map(a => line(a.full_name ? `<b>${esc(a.full_name)}</b><small>${esc(a.email)}</small>` : esc(a.email),
     `<button class="remove" data-user="${esc(a.email)}">Cabut akses</button>`)).join("") || empty("Belum ada akun admin.");
   $("games").innerHTML = games.map(game => line(
     `<b>${esc(game.title)}</b><small>${esc(game.genre)} · ${esc(game.console)}</small>`,
     `<button class="remove" data-remove="${esc(game.id)}" aria-label="Hapus ${esc(game.title)}">Hapus</button>`
   )).join("") || empty("Katalog masih kosong. Tambahkan game pertama.");
 }
+function accountNotice(text,error=false) {
+  $("accountNotice").textContent = text;
+  $("accountNotice").classList.toggle("error",error);
+}
+async function createAdmin(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  if (button.disabled || !authorized || !supervisor) return;
+  const name = $("employeeName").value.trim();
+  const email = $("employeeEmail").value.trim().toLowerCase();
+  const password = $("employeePassword").value;
+  if (!name) return accountNotice("Masukkan nama karyawan.",true);
+  if (password !== $("employeeConfirm").value) {
+    $("employeeConfirm").focus();
+    return accountNotice("Konfirmasi kata sandi belum cocok.",true);
+  }
+  if (password.trim().length < 12 || new TextEncoder().encode(password).length > 72)
+    return accountNotice("Gunakan minimal 12 karakter dan maksimal 72 byte.",true);
+  if (admins.some(a=>a.email.toLowerCase() === email))
+    return accountNotice("Email ini sudah memiliki akses admin.",true);
+  button.disabled = true;
+  accountNotice("Membuat akun…");
+  try {
+    await api.createAdmin(name,email,password);
+    form.reset();
+    accountNotice("Akun " + email + " berhasil dibuat. Karyawan sudah bisa masuk.");
+    try { await refresh(); }
+    catch { accountNotice("Akun berhasil dibuat. Muat ulang halaman untuk melihat daftar terbaru."); }
+  } catch (err) {
+    const response = err.context;
+    const code = response?.json ? (await response.json().catch(()=>null))?.code : null;
+    if (response?.status === 409) {
+      $("existing").open = true;
+      $("newUser").value = email;
+      accountNotice("Email sudah terdaftar. Gunakan opsi akun yang sudah ada di bawah.",true);
+    } else if ([401,403].includes(response?.status)) {
+      accountNotice("Sesi supervisor tidak aktif. Silakan masuk kembali.",true);
+    } else if (code === "password") {
+      accountNotice("Pilih kata sandi yang lebih kuat dan unik.",true);
+    } else if (response?.status === 429) {
+      accountNotice("Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.",true);
+    } else {
+      accountNotice("Pembuatan akun belum terkonfirmasi. Periksa email dan daftar admin sebelum mencoba lagi.",true);
+    }
+  } finally {
+    button.disabled = false;
+    $("employeePassword").value = "";
+    $("employeeConfirm").value = "";
+  }
+}
 function setupSettings() {
+  $("createAdmin").onsubmit = createAdmin;
   $("add").onsubmit = guarded(async e => {
     e.preventDefault();
     const user = $("newUser").value.trim();
     await api.access(user,true);
     await changed("Akses admin diberikan.");
+    accountNotice("Akses admin diberikan kepada " + user + ".");
     $("add").reset();
   });
   $("accounts").onclick = guarded(async e => {
@@ -79,6 +132,7 @@ function setupSettings() {
     if (user && confirm("Cabut akses admin " + user + "?")) {
       await api.access(user,false);
       await changed("Akses admin dicabut.");
+      accountNotice("Akses admin dicabut untuk " + user + ".");
     }
   });
   $("addGame").onsubmit = guarded(async e => {

@@ -50,7 +50,10 @@ export function atlasAPI(client) {
     login, reserve, counterReserve, bookings,
     logout: () => value(client.auth.signOut({scope:"local"})),
     role: () => rpc("role"),
-    admins: () => rpc("admins"),
+    admins: () => rpc("staff_directory"),
+    createAdmin: (name,email,password) => value(client.functions.invoke("create-admin",{
+      body:{name,email,password}
+    })),
     access: (email,active) => rpc("set_admin",{p_email:email,p_active:active}),
     catalog: () => rpc("catalog"),
     schedule: date => rpc("schedule",{p_date:date}),

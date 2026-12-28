@@ -93,11 +93,25 @@
   </section>
   <section class="block">
     <h2 id="team">Akun admin</h2>
-    <p>Masukkan email pengguna yang telah dikonfirmasi di Supabase Auth. Mencabut akses tidak menghapus akun Auth.</p>
-    <form id="add" class="filters">
-      <label>Email admin<input id="newUser" type="email" required autocomplete="off"></label>
-      <button class="btn btn-gradient">Beri akses admin</button>
+    <p>Gunakan email milik karyawan. Akun baru bisa langsung masuk tanpa menunggu email konfirmasi.</p>
+    <form id="createAdmin">
+      <label>Nama karyawan<input id="employeeName" autocomplete="off" maxlength="100" required></label>
+      <label>Email karyawan<input id="employeeEmail" type="email" autocomplete="off" maxlength="254" required></label>
+      <label>Kata sandi<input type="password" id="employeePassword" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="passRule"></label>
+      <label>Konfirmasi kata sandi<input type="password" id="employeeConfirm" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+      <p id="passRule">Minimal 12 karakter. Sampaikan kata sandi secara pribadi kepada karyawan.</p>
+      <button class="btn btn-gradient" type="submit">Buat akun admin</button>
     </form>
+    <p id="accountNotice" role="status" class="feedback"></p>
+    <details id="existing">
+      <summary>Beri akses ke akun yang sudah ada</summary>
+      <form id="add" class="filters">
+        <label>Email akun terkonfirmasi<input id="newUser" type="email" required autocomplete="off"></label>
+        <button class="btn btn-ghost">Beri akses admin</button>
+      </form>
+    </details>
+    <h3>Admin aktif</h3>
+    <p>Mencabut akses menghentikan izin admin. Akun tetap bisa diberi akses kembali.</p>
     <div id="accounts"></div>
   </section>
 </main>

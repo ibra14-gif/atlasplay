@@ -4,11 +4,13 @@ AtlasPlay memakai Supabase Auth, PostgreSQL, dan Storage. Staf yang sudah login 
 
 ## Proyek atlasplay
 
-Proyek hapoqupmycbasmxhttke berada di Singapore. Lima migrasi sudah diterapkan. Gunakan seluruh file migrations secara berurutan hanya untuk proyek kosong. Hanya skema public yang perlu diekspos ke Data API. Biarkan atlas dan atlas_api privat.
+Proyek hapoqupmycbasmxhttke berada di Singapore. Gunakan seluruh file migrations secara berurutan untuk proyek kosong. Hanya skema public yang perlu diekspos ke Data API. Biarkan atlas dan atlas_api privat.
 
 1. Di Supabase Auth, nonaktifkan pendaftaran pengguna baru. Pelanggan tidak memerlukan akun.
 2. Buat pengguna supervisor lewat Authentication > Users dan konfirmasi emailnya. Masukkan UUID akun pemilik sebagai pengganti placeholder di SQL Editor proyek.
-3. Untuk admin, supervisor bisa memberi atau mencabut akses lewat panel menggunakan email akun Auth yang sudah dikonfirmasi.
+3. Untuk karyawan baru, buka Supervisor > Akun admin. Isi nama, email dan kata sandi minimal 12 karakter. Periksa alamat sebelum menyimpan, karena akun langsung dikonfirmasi tanpa mengirim email. Untuk akun terkonfirmasi yang sudah ada, gunakan opsi pemberian akses tanpa membuat akun baru.
+
+Fungsi create-admin memerlukan JWT pengguna yang valid dan peran supervisor aktif. Fungsi menggunakan Auth Admin API hanya di server. Trigger atlas_create_admin menangani penetapan peran admin serta pencatatan aktivitas saat akun Auth dibuat. Jalankan tests/provisioning.sql di database uji untuk memeriksa kegagalan transaksi, penetapan peran, pencabutan dan pemberian ulang akses. Jika domain berubah, sesuaikan ATLAS_ORIGIN di Supabase Edge Functions.
 
 ```sql
 insert into atlas.staff(id,role)
