@@ -121,6 +121,10 @@ input::placeholder,textarea::placeholder{color:var(--muted-2)}
 .upload{flex-direction:column;align-items:flex-start}
 .upload input{max-width:100%}
 .wizard,.lookup,.summary-row,.done-card{overflow-wrap:anywhere}
+#recentOrders{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:0 auto 18px}
+#recentOrders select{max-width:100%;padding:9px 12px;background:var(--bg-2);border:1px solid var(--line-strong);border-radius:6px}
+#recentOrders p{width:100%;text-align:center}
+#guestHelp a{color:var(--amber);text-decoration:underline}
 .footer{border-top:1px solid var(--line)}
 
 @media(max-width:1020px){

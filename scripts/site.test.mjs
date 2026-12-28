@@ -3,6 +3,21 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { execFileSync } from "node:child_process";
+import {playDate,pastStart} from "../public/js/schedule.mjs";
+
+test("Tanggal bermain mengikuti pergantian hari, bulan, dan tahun", () => {
+  assert.equal(playDate({date:"2026-12-31",start:23}),"2026-12-31");
+  assert.equal(playDate({date:"2026-12-31",start:24}),"2027-01-01");
+  assert.equal(playDate({date:"2028-02-28",start:25}),"2028-02-29");
+});
+
+test("Slot dini hari tetap mengikuti hari operasional kemarin", () => {
+  const now = new Date(2027,0,1,0,15);
+  assert(pastStart({date:"2026-12-31",start:24},now));
+  assert(!pastStart({date:"2026-12-31",start:25},now));
+  assert(!pastStart({date:"2027-01-01",start:9},now));
+  assert(pastStart({date:"2026-12-30",start:25},now));
+});
 
 const files = new Set(readdirSync("public", { recursive: true }).map(p => p.replaceAll("\\", "/")));
 const read = path => readFileSync(path, "utf8");

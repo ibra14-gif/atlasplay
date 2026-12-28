@@ -220,7 +220,7 @@
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
               <div class="dp-card" id="guestHelp">
                 <h3>Konfirmasi via WhatsApp</h3>
-                <p>Saat kamu lanjut, data reservasi masuk ke antrean admin. Tekan <strong>Kirim</strong> di WhatsApp ke 0818-0655-5888. Slot baru dipesan setelah admin mengonfirmasi.</p>
+                <p>Saat kamu lanjut, data reservasi masuk ke antrean admin. Tekan <strong>Kirim</strong> di WhatsApp ke 0818-0655-5888. Kembali ke tab ini dan buka <a href="#reservasiku">Cek reservasiku</a> untuk melihat status.</p>
                 <p id="orderNotice" role="status"></p>
                 <details>
                   <summary>Pratinjau pesan WhatsApp</summary>
@@ -292,13 +292,19 @@
       <section class="section" id="reservasiku">
         <div class="section-head center">
           <h2>Cek reservasiku</h2>
-          <label for="lookupInput" class="section-sub">Kunci rahasia pada bukti reservasi</label>
+          <label for="lookupInput" class="section-sub">Gunakan kunci rahasia dari bukti reservasi atau pilih permintaan dari tab ini.</label>
+        </div>
+        <div id="recentOrders" hidden>
+          <label for="recentCode">Permintaan WhatsApp</label>
+          <select id="recentCode"></select>
+          <button type="button" class="btn btn-ghost btn-sm" id="copyKey">Salin kunci</button>
+          <p class="hint" role="status" id="keyHelp">Simpan kunci sebelum menutup tab. Jangan bagikan kepada orang lain.</p>
         </div>
         <div class="lookup">
           <input type="password" id="lookupInput" placeholder="Tempel kunci reservasi" autocomplete="off">
           <button class="btn btn-gradient" id="lookupBtn" type="button">Cek Status</button>
         </div>
-        <div id="lookupResult"></div>
+        <div id="lookupResult" aria-live="polite"></div>
       </section>
 
 

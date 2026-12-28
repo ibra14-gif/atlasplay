@@ -1,5 +1,6 @@
 import {api,client,esc,gameNames} from "./shared.js";
 import {challengeSiteKey} from "./supabase/project.mjs";
+import {playDate,pastStart} from "./schedule.mjs";
 let staffMode = false;
 
 /* ---------- Data master (dari SKPL Tabel 4.2.1.1 & pricelist IG Atlas) ---------- */
@@ -158,7 +159,7 @@ function syncStep1() {
     `, ${d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}`;
   renderSlots();
   updateEstimate();
-  if (!(state.date in sheetCache)) {
+  if (!sheetCache[state.date]) {
     fetchSheetFor(parseDateKey(state.date)).then(() => renderSlots());
   }
 }
@@ -167,8 +168,7 @@ function renderSlots() {
   const grid = document.getElementById("slotGrid");
   const h = hoursFor(parseDateKey(state.date));
   const now = wibNow();
-  const isToday = state.date === todayKey();
-  if (state.start !== null && (sheetTaken(state.vipRoom,state.date,state.start,state.duration) ||
+  if (state.start !== null && (pastStart(state,now) || sheetTaken(state.vipRoom,state.date,state.start,state.duration) ||
       state.start + state.duration > h.close)) {
     state.start = null;
     if (document.querySelector('[data-panel="2"].active, [data-panel="3"].active')) goStep(1);
@@ -177,7 +177,7 @@ function renderSlots() {
   for (let s = h.open; s + state.duration <= h.close; s++) {
     const end = s + state.duration;
     const taken = sheetTaken(state.vipRoom, state.date, s, state.duration);
-    const past = isToday && s <= now.getHours();
+    const past = pastStart({date:state.date,start:s},now);
     const disabled = taken || past || !sheetCache[state.date];
     const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? (s >= 24 ? "Esok hari" : "Tersedia") : "Belum tersedia";
     html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" aria-pressed="${state.start === s}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label}<br>sampai ${fmtHour(end)}</small></button>`;
@@ -270,6 +270,7 @@ function prepareWhatsApp(room, games, date, time) {
 
 async function sendRequest(button,booking,message) {
   if (button.disabled || staffMode) return;
+  if (!validStep1()) return goStep(1);
   const notice = document.getElementById("orderNotice");
   const back = document.getElementById("backStep2");
   const chat = text => "https://wa.me/6281806555888?text=" + encodeURIComponent(text);
@@ -281,7 +282,12 @@ async function sendRequest(button,booking,message) {
     const requestId = sessionStorage.getItem(key) || crypto.randomUUID();
     sessionStorage.setItem(key,requestId);
     const result = await api.requestWhatsApp({...booking,requestId});
+    if (result.token) rememberRequest(result,key);
     notice.textContent = result.code + " · " + result.status;
+    if (["Dibatalkan","Ditolak","Dilepas"].includes(result.status)) {
+      sessionStorage.removeItem(key);
+      notice.append(". Klik lagi untuk membuat permintaan baru.");
+    }
     if (result.status === "Menunggu konfirmasi") {
       const text = message.replace("\nNama :", "\nKode : " + result.code + "\nNama :");
       document.getElementById("messagePreview").textContent = text;
@@ -309,7 +315,7 @@ function renderSummary() {
   const total = room.bundles?.[state.duration];
   const dpAmount = Math.round((total || 0) / 2 / 1000) * 1000;
   const games = [...state.games].map(id => GAMES.find(g => g.id === id).title);
-  const date = parseDateKey(addDaysKey(state.date, Math.floor(state.start / 24)))
+  const date = parseDateKey(playDate(state))
     .toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const end = state.start + state.duration;
   const time = fmtHour(state.start) + " – " + fmtHour(end) + " WIB" +
@@ -343,6 +349,11 @@ function goStep(n) {
 }
 
 function validStep1() {
+  if (state.start !== null && (pastStart(state,wibNow()) || !sheetCache[state.date] ||
+      sheetTaken(state.vipRoom,state.date,state.start,state.duration))) {
+    state.start = null;
+    renderSlots();
+  }
   if (state.start === null) {
     document.getElementById("slotHint").textContent = "Pilih salah satu jam mulai yang tersedia.";
     document.getElementById("slotHint").classList.add("error");
@@ -366,7 +377,7 @@ function validStep2() {
 
 /* ---------- Simpan reservasi ---------- */
 async function submitBooking() {
-  if (state.start === null) { goStep(1); validStep1(); return; }
+  if (!validStep1()) return goStep(1);
   if (state.dp === "ya" && !state.dpFileName) {
     alert("Unggah bukti pembayaran DP terlebih dahulu, atau pilih opsi Tanpa DP.");
     return;
@@ -414,7 +425,7 @@ async function submitBooking() {
       <div class="summary-row"><span>No. HP</span><b>${esc(booking.phone)}</b></div>
       <div class="summary-row"><span>Status member</span><b>${esc(booking.member)}</b></div>
       <div class="summary-row"><span>Ruangan</span><b>${room.name}, VIP ${booking.vipRoom}</b></div>
-      <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(booking.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
+      <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(playDate(booking)).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
       <div class="summary-row"><span>Jam</span><b>${fmtHour(booking.start)} – ${fmtHour(booking.start + booking.duration)} (${booking.duration} jam)</b></div>
       <div class="summary-row"><span>Game</span><b>${gameNames(booking).map(esc).join(", ") || "-"}</b></div>
       <div class="summary-row"><span>Total biaya</span><b>${fmtIDR(booking.total)}</b></div>
@@ -428,43 +439,104 @@ async function submitBooking() {
   document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));
   document.querySelector('[data-panel="done"]').classList.add("active");
   document.getElementById("wizard").scrollIntoView();
+  refreshData();
 }
 
 /* ---------- Cek status / batal ---------- */
-async function lookup() {
+// Keep receipt keys in this tab only, separate from the text sent to WhatsApp.
+const recent = JSON.parse(sessionStorage.getItem("atlas-receipts") || "[]");
+let lookupVersion = 0;
+let lastReceipt;
+function rememberRequest({code,token},key) {
+  const previous = recent.findIndex(r => r.code === code);
+  if (previous >= 0) recent.splice(previous,1);
+  recent.unshift({code,token,key,requestId:sessionStorage.getItem(key)});
+  sessionStorage.setItem("atlas-receipts",JSON.stringify(recent));
+  showReceipts();
+}
+function showReceipts() {
+  if (staffMode || !recent.length) return;
+  document.getElementById("recentOrders").hidden = false;
+  const select = document.getElementById("recentCode");
+  select.replaceChildren(...recent.map(r => new Option(r.code,r.code)));
+  const input = document.getElementById("lookupInput");
+  const help = document.getElementById("keyHelp");
+  const choose = () => {
+    lookupVersion++;
+    input.value = recent[select.selectedIndex].token;
+    document.getElementById("lookupResult").replaceChildren();
+    help.textContent = "Simpan kunci sebelum menutup tab. Jangan bagikan kepada orang lain.";
+  };
+  choose();
+  select.onchange = () => { choose(); lookup(); };
+  document.getElementById("copyKey").onclick = async () => {
+    const receipt = recent[select.selectedIndex];
+    try {
+      await navigator.clipboard.writeText(receipt.token);
+      help.textContent = "Kunci " + receipt.code + " disalin. Simpan di tempat pribadi.";
+    } catch {
+      input.value = receipt.token;
+      input.type = "text";
+      input.select();
+      input.onblur = () => { input.type = "password"; };
+      help.textContent = "Salin kunci yang dipilih secara manual.";
+    }
+  };
+}
+async function lookup(background = false) {
+  const version = ++lookupVersion;
   const q = document.getElementById("lookupInput").value.trim();
   const box = document.getElementById("lookupResult");
   if (!/^[0-9a-f-]{36}$/i.test(q)) { box.textContent = "Masukkan kunci rahasia dari bukti reservasi."; return; }
-  box.textContent = "Mencari reservasi…";
+  if (!background) box.textContent = "Mencari reservasi…";
   let found;
   try { found = [await api.lookup(q)]; }
-  catch { box.textContent = "Reservasi tidak ditemukan atau koneksi terputus."; return; }
+  catch {
+    if (!background && version === lookupVersion) box.textContent = "Reservasi tidak ditemukan atau koneksi terputus.";
+    return;
+  }
+  if (version !== lookupVersion || q !== document.getElementById("lookupInput").value.trim()) return;
+  const snapshot = JSON.stringify([found[0],Math.floor(Date.now()/3600000)]);
+  if (background && lastReceipt === snapshot) return;
+  lastReceipt = snapshot;
+  const saved = recent.find(r => r.token === q);
+  if (saved && ["Dibatalkan","Ditolak","Dilepas"].includes(found[0].status) &&
+      sessionStorage.getItem(saved.key) === saved.requestId) sessionStorage.removeItem(saved.key);
   box.innerHTML = found.map(b => {
-    const room = ROOMS.find(r => r.id === b.roomId);
+    const room = b.roomId === switchRequest.id ? switchRequest : ROOMS.find(r => r.id === b.roomId);
     const startDate = parseDateKey(b.date);
     startDate.setHours(b.start, 0, 0, 0);
-    const canCancel = !b.cancelBy && b.status === "Terkonfirmasi" && (startDate - wibNow()) > 60 * 60 * 1000;
+    const waiting = b.status === "Menunggu konfirmasi";
+    const canCancel = waiting || (!b.cancelBy && b.status === "Terkonfirmasi" && (startDate - wibNow()) > 60 * 60 * 1000);
     return `<article class="result-card" style="margin-bottom:14px">
       <h3>${esc(b.name)} <span class="code">${esc(b.code)}</span></h3>
       <span class="status-pill status-${esc(b.status)}">${esc(b.status)}</span>
       <div class="summary-row"><span>Ruangan</span><b>${room.name}${b.vipRoom ? ", VIP " + esc(b.vipRoom) : ""}</b></div>
-      <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(b.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
+      <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(playDate(b)).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
       <div class="summary-row"><span>Jam</span><b>${fmtHour(b.start)} – ${fmtHour(b.start + b.duration)} (${b.duration} jam)</b></div>
       <div class="summary-row"><span>Game</span><b>${gameNames(b).map(esc).join(", ") || "-"}</b></div>
-      <div class="summary-row"><span>Total biaya</span><b>${b.total ? fmtIDR(b.total) : "Contoh"}</b></div>
+      <div class="summary-row"><span>Total biaya</span><b>${b.total ? fmtIDR(b.total) : "Belum ditentukan"}</b></div>
       <div class="summary-row"><span>Status DP</span><b>${esc(b.dpStatus)}</b></div>
       ${b.cancelBy ? "<p>Menunggu persetujuan pembatalan dari supervisor.</p>" : ""}
-      ${canCancel ? `<div class="result-actions"><button class="btn btn-danger btn-sm" type="button" data-cancel="${esc(b.code)}">${b.dpStatus === "Terverifikasi" ? "Ajukan pembatalan" : "Batalkan reservasi"}</button></div>
-      <p class="hint">Pembatalan hanya bisa dilakukan maksimal 60 menit sebelum jam mulai.</p>` : ""}
+      ${canCancel ? `<div class="result-actions"><button class="btn btn-danger btn-sm" type="button" data-cancel="${esc(b.code)}">${waiting ? "Tarik permintaan" : b.dpStatus === "Terverifikasi" ? "Ajukan pembatalan" : "Batalkan reservasi"}</button></div>
+      <p class="hint">${waiting ? "Permintaan ini belum mengunci slot." : "Batalkan saat waktu tersisa masih lebih dari 60 menit."}</p>` : ""}
     </article>`;
   }).join("");
   box.querySelectorAll("[data-cancel]").forEach(btn =>
     btn.addEventListener("click", async () => {
-      if (!confirm("Batalkan reservasi " + btn.dataset.cancel + "?")) return;
-      try { await api.cancel(q); }
-      catch { box.textContent = "Pembatalan gagal. Cek ulang status atau hubungi admin."; return; }
-      await refreshData();
-      lookup();
+      if (!confirm(btn.textContent + " " + btn.dataset.cancel + "?")) return;
+      lookupVersion++;
+      const action = lookupVersion;
+      btn.disabled = true;
+      try {
+        if (found[0].status === "Menunggu konfirmasi") await api.withdraw(q);
+        else await api.cancel(q);
+      } catch {
+        if (action === lookupVersion) box.textContent = "Pembatalan gagal. Cek ulang status atau hubungi admin.";
+        return;
+      }
+      refreshData();
+      if (action === lookupVersion) lookup();
     }));
 }
 
@@ -472,8 +544,15 @@ let liveSheet = null;
 const sheetCache = {};
 const sheetState = {};
 let liveSheetDate = null;
-async function fetchSheetFor(d) {
+const scheduleRequests = new Map();
+function fetchSheetFor(d) {
   const key = dateKey(d);
+  if (!scheduleRequests.has(key)) {
+    scheduleRequests.set(key,loadSchedule(key).finally(() => scheduleRequests.delete(key)));
+  }
+  return scheduleRequests.get(key);
+}
+async function loadSchedule(key) {
   try {
     sheetCache[key] = await api.schedule(key);
     sheetState[key] = "ok";
@@ -487,8 +566,8 @@ async function fetchLiveSheet() {
   const now = wibNow();
   const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
   liveSheetDate = d;
-  delete sheetCache[dateKey(d)];
   const occupied = await fetchSheetFor(d);
+  if (liveSheetDate !== d) return;
   liveSheet = occupied ? { rooms: 7, occupied, fetchedAt: new Date() } : null;
   renderLive(); renderRooms(); renderSlots();
 }
@@ -578,6 +657,7 @@ async function updateStaffLink() {
   const button = document.getElementById("submitBooking");
   button.hidden = !direct;
   if (!direct) {
+    showReceipts();
     document.getElementById("selRoom").add(new Option(switchRequest.name, switchRequest.id));
     return;
   }
@@ -598,15 +678,24 @@ async function updateStaffLink() {
   }
 }
 
+let dataVersion = 0;
 async function refreshData() {
+  const version = ++dataVersion;
+  if (!staffMode && document.querySelector("#lookupResult .result-card") &&
+      !document.querySelector("#lookupResult button:disabled")) lookup(true);
   await fetchLiveSheet();
+  if (version !== dataVersion) return;
   if (state.date !== dateKey(liveSheetDate)) {
     await fetchSheetFor(parseDateKey(state.date));
     renderSlots();
   }
   let next;
   try { next = await api.catalog(); }
-  catch { document.getElementById("gameGrid").textContent = "Katalog tidak dapat dimuat. Mencoba lagi dalam 30 detik."; return; }
+  catch {
+    if (version === dataVersion) document.getElementById("gameGrid").textContent = "Katalog tidak dapat dimuat. Mencoba lagi dalam 30 detik.";
+    return;
+  }
+  if (version !== dataVersion) return;
   if (JSON.stringify(next) === JSON.stringify(GAMES) && document.querySelector(".game-card")) return;
   GAMES = next;
   renderGames(document.getElementById("gameSearch").value,currentChip());
@@ -695,6 +784,9 @@ document.addEventListener("DOMContentLoaded", () => {
   refreshData();
   setInterval(() => { if (!document.hidden) refreshData(); },30000);
   window.addEventListener("pageshow",e => { if (e.persisted) refreshData(); });
+  document.addEventListener("visibilitychange",() => {
+    if (!document.hidden) refreshData();
+  });
 
   // Select ruangan
   const selRoom = document.getElementById("selRoom");
@@ -715,10 +807,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Tanggal
   const inpDate = document.getElementById("inpDate");
-  inpDate.min = todayKey();
+  const setDateBounds = () => {
+    const now = wibNow();
+    inpDate.min = addDaysKey(dateKey(now),now.getHours() === 0 ? -1 : 0);
+    inpDate.max = addDaysKey(dateKey(now),365);
+  };
+  setDateBounds();
+  inpDate.addEventListener("focus",setDateBounds);
   inpDate.value = state.date;
   inpDate.addEventListener("change", () => {
-    if (!inpDate.value || inpDate.value < todayKey()) { inpDate.value = state.date; return; }
+    if (!inpDate.value || inpDate.value < inpDate.min || inpDate.value > inpDate.max) { inpDate.value = state.date; return; }
+    delete sheetCache[inpDate.value];
     state.date = inpDate.value; state.start = null; syncStep1();
   });
 
@@ -799,7 +898,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }));
 
   // Lookup
-  document.getElementById("lookupBtn").addEventListener("click", lookup);
+  document.getElementById("lookupInput").addEventListener("input", () => {
+    lookupVersion++;
+    document.getElementById("lookupResult").replaceChildren();
+  });
+  document.getElementById("lookupBtn").addEventListener("click", () => lookup());
   document.getElementById("lookupInput").addEventListener("keydown", e => {
     if (e.key === "Enter") lookup();
   });

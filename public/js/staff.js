@@ -1,4 +1,5 @@
 import {api,client,esc,gameNames} from "./shared.js";
+import {playDate} from "./schedule.mjs";
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.page;
 const supervisor = page === "supervisor";
@@ -12,10 +13,6 @@ const day = key => new Date(key + "T12:00:00").toLocaleDateString("id-ID",{day:"
 const isExample = b => b.code.startsWith("CONTOH-");
 const waiting = b => b.status === "Menunggu konfirmasi";
 const priceLabel = b => b.total ? money(b.total) : b.whatsapp ? "Belum ditentukan" : "Contoh";
-function playDate(b) {
-  if (b.start < 24) return b.date;
-  return new Date(Date.parse(b.date)+86400000).toISOString().slice(0,10);
-}
 const msg = (text, error=false) => {
   $("notice").textContent = text;
   $("notice").classList.toggle("error",error);
@@ -170,7 +167,8 @@ function range(list) {
   const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Jakarta"}).format(new Date());
   const first = new Date(today);
   first.setUTCDate(first.getUTCDate() - Number($("period").value) + 1);
-  return list.filter(b => b.date >= first.toISOString().slice(0,10) && b.date <= today);
+  const from = first.toISOString().slice(0,10);
+  return list.filter(b => playDate(b) >= from && playDate(b) <= today);
 }
 function sum(list,key) {
   return list.reduce((n,b) => n + Number(b[key] || 0),0);
@@ -217,7 +215,7 @@ function room(b) {
   return (b.vipRoom ? "VIP " + b.vipRoom : "VIP") + (b.roomId === "vip-ps5" ? " · PS5" : " · PS4");
 }
 function row(b) {
-  const tone = b.cancelBy || pending(b) || waiting(b) ? "pending" : ["Dibatalkan","Dilepas","Ditolak"].includes(b.status)
+  const tone = b.cancelBy || pending(b) || waiting(b) ? "pending" : ["Dibatalkan","Dilepas","Ditolak","Kedaluwarsa"].includes(b.status)
     ? "cancelled" : b.status === "Selesai" ? "finished" : "";
   return `<button class="entry ${tone}" data-code="${esc(b.code)}">
     <span><b>${esc(b.name)}</b><small>${esc(b.code)}</small></span>
@@ -229,11 +227,13 @@ function row(b) {
 }
 function renderList() {
   const q = $("query").value.trim().toLowerCase();
+  const phone = value => String(value).replace(/[()\s-]/g,"").replace(/^\+?628/,"08");
   const status = $("filter").value;
   const date = $("date").value;
-  const list = range(bookings()).filter(b =>
+  const list = bookings().filter(b =>
     (!date || date === playDate(b)) && (!status || (status === "Menunggu Verifikasi" ? pending(b) : status === b.status)) &&
-    [b.code,b.name,b.phone].some(value => String(value).toLowerCase().includes(q))
+    ([b.code,b.name,b.phone].some(value => String(value).toLowerCase().includes(q)) ||
+      (phone(q) && phone(b.phone).includes(phone(q))))
   ).sort((a,b) => Number(waiting(b))-Number(waiting(a)) || b.createdAt - a.createdAt);
   const actual = list.filter(b => !isExample(b));
   const examples = list.filter(isExample);
@@ -254,8 +254,10 @@ function actions(b) {
 }
 const dialog = document.querySelector("dialog");
 let selected = null;
+let openSnapshot;
 function details(b) {
   if (!b) return dialog.close();
+  openSnapshot = JSON.stringify(b);
   selected = b.code;
   const lines = [
     ["Pelanggan",b.name],["Nomor HP",b.phone || "Tidak ada"],["Keanggotaan",b.member],
@@ -283,6 +285,7 @@ function details(b) {
 async function operate(e) {
   const b = rows.find(item => item.code === selected);
   if (!b || !allowed()) return;
+  if (JSON.stringify(b) !== openSnapshot) return details(b);
   if (e.target.dataset.proof) {
     const blob = await api.proof(b.dpFile);
     if (!dialog.open || b.code !== selected) return;
@@ -299,9 +302,9 @@ async function operate(e) {
   const price = $("switchTotal");
   if (key === "accept" && price && !price.reportValidity()) return;
   if (!confirm(actions(b)[key] + " untuk " + b.code + "?")) return;
+  if (e.target.disabled) return;
+  for (const btn of $("detail").querySelectorAll("[data-action]")) btn.disabled = true;
   if (waiting(b)) {
-    if (e.target.disabled) return;
-    for (const btn of $("detail").querySelectorAll("[data-action]")) btn.disabled = true;
     try {
       await api.decide(b.code,key==="accept",price?.valueAsNumber || null);
     } catch (err) {
@@ -323,6 +326,9 @@ async function refresh() {
   if (request !== version) return;
   authorized = role === page;
   if (!authorized) {
+    dialog.close();
+    $("detail").replaceChildren();
+    rows = [];
     document.querySelector(".desk").hidden = true;
     return location.replace((role || "login") + ".html");
   }
@@ -337,7 +343,10 @@ async function refresh() {
     $("requests").innerHTML = list.filter(b => b.cancelBy).map(row).join("") || empty("Tidak ada pengajuan menunggu.");
   }
   renderList();
-  if (dialog.open) details(list.find(b => b.code === selected));
+  if (dialog.open) {
+    const latest = list.find(b => b.code === selected);
+    if (!latest || JSON.stringify(latest) !== openSnapshot) details(latest);
+  }
   document.querySelector(".desk").hidden = false;
 }
 function init() {
@@ -357,7 +366,8 @@ function init() {
   });
   $("detail").onclick = guarded(operate);
   window.addEventListener("pageshow",guarded(e => e.persisted && refresh()));
-  setInterval(guarded(() => !document.hidden && !dialog.open && refresh()),30000);
+  document.addEventListener("visibilitychange",guarded(() => !document.hidden && refresh()));
+  setInterval(guarded(() => !document.hidden && refresh()),30000);
   return refresh().then(() => msg(""));
 }
 guarded(init)();

@@ -49,6 +49,7 @@ Jalankan berkas SQL pada database uji setelah seluruh migrasi selesai. Setiap sk
 | [counter.sql](tests/counter.sql) | Transaksi reservasi oleh staf |
 | [provisioning.sql](tests/provisioning.sql) | Pembuatan akun, pencabutan, dan pemulihan akses |
 | [whatsapp.sql](tests/whatsapp.sql) | Duplikasi, konfirmasi, penolakan, konflik jadwal, serta tarif Switch |
+| [receipts.sql](tests/receipts.sql) | Kunci pelanggan, penarikan permintaan, dan perlindungan saat admin sudah mengonfirmasi |
 
 Uji juga login dan logout dengan dua peran berbeda, sinkronisasi antarperangkat, dan pemulihan setelah koneksi terputus.
 

@@ -61,6 +61,7 @@ export function atlasAPI(client) {
     schedule: date => rpc("schedule",{p_date:date}),
     lookup: token => rpc("guest",{p_token:token}),
     cancel: token => rpc("guest",{p_token:token,p_cancel:true}),
+    withdraw: token => rpc("withdraw",{p_token:token}),
     action: (code,action) => rpc("action",{p_code:code,p_action:action}),
     addGame: game => rpc("game",{p_id:null,p_data:game}),
     removeGame: id => rpc("game",{p_id:id,p_data:null}),

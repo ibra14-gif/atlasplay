@@ -20,6 +20,9 @@ Sistem reservasi ruang VIP **Atlas Happy Gaming, Yogyakarta**. Pelanggan memilih
 2. Saat pelanggan memilih **Lanjut ke WhatsApp**, Supabase mencatat permintaan dengan status **Menunggu konfirmasi**. WhatsApp terbuka dengan kode dan rincian pesanan.
 3. Pelanggan menekan **Kirim**. Admin mencocokkan kode dan nomor pelanggan di chat dengan data di dashboard.
 4. Admin mengonfirmasi atau menolak permintaan. Untuk Nintendo Switch, admin mengisi total sewa yang telah disepakati.
+5. Pelanggan kembali ke tab AtlasPlay, membuka **Cek reservasiku**, memilih kode, lalu menekan **Cek Status**. Gunakan **Salin kunci** sebelum menutup tab agar status bisa diperiksa di perangkat lain. Kunci ini bersifat pribadi dan tidak dikirim ke WhatsApp.
+
+Pelanggan dapat menarik permintaan yang masih menunggu. Jika jam mulai sudah lewat tanpa konfirmasi, permintaan tampil sebagai **Kedaluwarsa**. Reservasi yang sudah dikonfirmasi mengikuti aturan pembatalan tersendiri.
 
 **Slot terkunci saat admin mengonfirmasi.** Jika dua pelanggan meminta ruang dan waktu yang sama, database hanya menerima satu konfirmasi. Semua jadwal menggunakan WIB.
 
