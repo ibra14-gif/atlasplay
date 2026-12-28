@@ -84,7 +84,8 @@
           <span><i class="legend-dot taken"></i> Terisi</span>
           <span><i class="legend-dot now"></i> Jam sekarang</span>
         </div>
-        <div class="vip-live-grid" id="vipRoomGrid"><!-- diisi JS dari jadwal spreadsheet karyawan --></div>
+        <div class="vip-live-grid" id="vipRoomGrid"></div>
+        <div id="localToday" hidden></div>
       </section>
 
       <!-- RUANGAN -->
@@ -225,7 +226,7 @@
                   </label>
                   <p class="hint">DP yang disarankan: 50% dari total biaya. Status DP: Menunggu Verifikasi sampai admin memeriksa.</p>
                 </div>
-                <label class="check"><input type="checkbox" id="agreeRules"><span>Saya memahami aturan: reservasi ber-DP yang tidak hadir <strong>15 menit</strong> setelah jam mulai akan dilepas otomatis, dan pembatalan hanya bisa dilakukan maksimal <strong>60 menit</strong> sebelum jam mulai.</span></label>
+                <label class="check"><input type="checkbox" id="agreeRules"><span>Saya memahami batas pembatalan <strong>60 menit</strong> sebelum jam mulai. Pembatalan dengan DP terverifikasi perlu persetujuan supervisor.</span></label>
               </div>
             </div>
             <div class="wizard-foot">
@@ -324,6 +325,7 @@
   <a href="#reservasiku">Status</a>
 </nav>
 
+<script src="shared.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

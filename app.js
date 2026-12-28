@@ -37,24 +37,7 @@ const ROOMS = [
   },
 ];
 
-/* Daftar game PS5/PS4 dari riset internet (Des 2026):
-   - Daftar game PS5 terlaris (Wikipedia) + daftar game PS5 terbaik 2026 (GamesRadar, GamesHarbour, IGDB).
-   - Skor = Metacritic/IGDB (skala 100) bila tersedia; FC 25/FC 26 tanpa skor terverifikasi.
-   - GTA VI rilis 19 Nov 2026 (33,7 jt kopi terjual); Ghost of Yōtei rilis 2 Okt 2025. */
-const GAMES = [
-  { id: "spiderman2", title: "Marvel's Spider-Man 2", genre: "Aksi", console: "PS5", score: 90, badge: "hot", img: "https://cdn.awsli.com.br/600x1000/2293/2293972/produto/401982071/398f3ee953734017b5480369662a9725-3q0yvg9kwh.png", rooms: ["vip-ps5"], desc: "Peter & Miles, aksi open-world New York." },
-  { id: "gtavi", title: "Grand Theft Auto VI", genre: "Aksi", console: "PS5", score: 96, badge: "new", img: "https://raw.githubusercontent.com/ibra14-gif/atlasplay/main/assets/gtavi-cover.jpg", rooms: ["vip-ps5"], desc: "Game PS5 terlaris 2026, Leonida, Lucia & Jason." },
-  { id: "gow", title: "God of War Ragnarök", genre: "Aksi", console: "PS5, PS4", score: 94, badge: null, img: "https://nsgames.org/wp-content/uploads/2024/11/God-of-War-Rangarok-PS5.jpg", rooms: ["vip-ps5", "vip-ps4"], desc: "Kratos & Atreus di dunia mitologi Nordik." },
-  { id: "elden", title: "Elden Ring", genre: "Aksi", console: "PS5, PS4", score: 96, badge: "hot", img: "https://ploen.social/media_proxy/111629472737437455/original", rooms: ["vip-ps5", "vip-ps4"], desc: "Soulslike epik di Lands Between." },
-  { id: "yotei", title: "Ghost of Yōtei", genre: "Aksi", console: "PS5", score: 88, badge: "new", img: "https://storegamesuruguay.com/files/images/thumbs/productos_300x400_1737672379-ghost-of-ytei-ps5-pre-orden-0.webp", rooms: ["vip-ps5"], desc: "Samurai Atsu memburu Yōtei Six di Ezo." },
-  { id: "fc26", title: "EA Sports FC 26", genre: "Olahraga", console: "PS5, PS4", score: null, badge: "new", img: "https://i.otto.de/i/otto/442342a0-1ad7-4d1b-9a6f-d50062a733cd?$responsive_ft2$", rooms: ["vip-ps5", "vip-ps4"], desc: "Sepak bola terbaru, paling ramai dimainkan bareng." },
-  { id: "fc25", title: "EA Sports FC 25", genre: "Olahraga", console: "PS5, PS4", score: null, badge: "popular", img: "https://www.levelupstore.co.ke/wp-content/uploads/2024/09/FC-25-PS5.jpg", rooms: ["vip-ps5", "vip-ps4"], desc: "Sepak bola, paling ramai dimainkan bareng." },
-  { id: "tekken8", title: "Tekken 8", genre: "Fighting", console: "PS5", score: 89, badge: null, img: "https://images.igdb.com/igdb/image/upload/t_1080p/co7lbb.jpg", rooms: ["vip-ps5"], desc: "Fighting 1 lawan 1, turnamen kecil-kecilan." },
-  { id: "gt7", title: "Gran Turismo 7", genre: "Balap", console: "PS5, PS4", score: 87, badge: null, img: "https://zozila.com/wp-content/uploads/2021/11/e9c1ae8a839f2dc2b21f0f977d69ee08-gt-7-ps5.jpg", rooms: ["vip-ps5", "vip-ps4"], desc: "Simulasi balap paling realistis di PlayStation." },
-  { id: "wukong", title: "Black Myth: Wukong", genre: "Aksi", console: "PS5", score: 81, badge: null, img: "https://d22fxaf9t8d39k.cloudfront.net/b675099f500e3684f4524c47fc7cef48a646f3edf416c85e24908c695cc6a18c911.png", rooms: ["vip-ps5"], desc: "Action RPG mitologi Tiongkok, Sun Wukong." },
-  { id: "helldivers2", title: "Helldivers 2", genre: "Aksi", console: "PS5", score: 82, badge: "popular", img: "https://http2.mlstatic.com/D_Q_NP_2X_999501-MLU73958473565_012024-V-helldivers-2-ps5.webp", rooms: ["vip-ps5"], desc: "Co-op tembak-tembakan melawan alien & robot." },
-  { id: "astrobot", title: "Astro Bot", genre: "Platform", console: "PS5", score: 94, badge: "popular", img: "https://acdn-us.mitiendanube.com/stores/002/010/293/products/4-15880a812a9d858efd17406724982158-1024-1024.webp", rooms: ["vip-ps5"], desc: "Platformer GOTY, seru buat semua umur." },
-];
+let GAMES = readCatalog().active;
 
 /* Jam operasional mengikuti spreadsheet reservasi karyawan
    ("ATLAS- RESERVASI ONLINE"): setiap hari 09.00-02.00 (esok hari),
@@ -81,7 +64,7 @@ function addDaysKey(k, n) {
 }
 
 /* ---------- Penyimpanan (simulasi database) ---------- */
-const LS_KEY = "atlasplay_bookings_v1";
+const LS_KEY = BOOKING_KEY;
 const LS_SEED = "atlasplay_seeded_v1";
 
 function loadBookings() {
@@ -91,7 +74,7 @@ function loadBookings() {
 function saveBookings(list) { localStorage.setItem(LS_KEY, JSON.stringify(list)); }
 
 function seedBookings() {
-  if (localStorage.getItem(LS_SEED)) return;
+  if (localStorage.getItem(LS_SEED) || localStorage.getItem(LS_KEY)) return;
   const t = todayKey();
   const seed = [
     { code: "CONTOH-1", name: "Contoh", phone: "", member: "Member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 18, duration: 2, games: ["fc25"], dp: true, dpStatus: "Terverifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
@@ -105,13 +88,18 @@ function seedBookings() {
 function overlaps(aStart, aDur, bStart, bDur) {
   return aStart < bStart + bDur && bStart < aStart + aDur;
 }
+function holdsRoom(b) {
+  return !b.code.startsWith("CONTOH-") && ["Terkonfirmasi","Berlangsung"].includes(b.status);
+}
 function isSlotTaken(roomId, date, start, dur) {
-  return loadBookings().some(b =>
-    b.roomId === roomId && b.date === date && b.status === "Terkonfirmasi" &&
-    overlaps(start, dur, b.start, b.duration));
+  return loadBookings().some(b => holdsRoom(b) && b.roomId === roomId && b.vipRoom === state.vipRoom &&
+    b.date === date && overlaps(start, dur, b.start, b.duration));
 }
 function genCode() {
-  return "AT-" + String(Math.floor(100000 + Math.random() * 900000));
+  const used = new Set(loadBookings().map(b => b.code));
+  let code;
+  do { code = "AT-" + String(Math.floor(100000 + Math.random() * 900000)); } while (used.has(code));
+  return code;
 }
 
 /* ---------- State wizard ---------- */
@@ -125,19 +113,6 @@ const state = {
   dp: "ya",
   dpFileName: "",
 };
-
-/* ---------- Ketersediaan hari ini ---------- */
-function freeSlotsToday(roomId) {
-  const h = hoursFor(new Date());
-  const now = new Date();
-  let free = 0, total = 0;
-  for (let s = h.open; s < h.close; s++) {
-    if (s <= now.getHours()) continue;
-    total++;
-    if (!isSlotTaken(roomId, todayKey(), s, 1)) free++;
-  }
-  return { free, total };
-}
 
 /* ---------- Render: ruangan ---------- */
 function renderRooms() {
@@ -190,12 +165,12 @@ function renderGames(filterText = "", chip = "all") {
   });
   grid.innerHTML = list.length ? list.map(g => `
     <button class="game-card" type="button" data-game="${g.id}">
-      <span class="game-cover" data-title="${esc(g.title)}">
-        <img src="${coverUrl(g)}" width="300" height="400" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <span class="game-cover ${g.img ? "" : "no-cover"}" data-title="${esc(g.title)}">
+        ${g.img ? `<img src="${esc(g.img)}" width="300" height="400" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
       </span>
       <span class="game-card-body">
-        <h3>${g.title}</h3>
-        <span class="game-meta">${g.genre} · ${g.console}</span>
+        <h3>${esc(g.title)}</h3>
+        <span class="game-meta">${esc(g.genre)} · ${esc(g.console)}</span>
         <span class="game-rooms">${g.rooms.map(rid => `<span class="${rid === "vip-ps5" ? "ps5" : ""}">${roomName(rid)}</span>`).join("")}</span>
       </span>
     </button>`).join("")
@@ -237,6 +212,14 @@ function renderSlots() {
   const h = hoursFor(parseDateKey(state.date));
   const now = new Date();
   const isToday = state.date === todayKey();
+  if (state.start !== null && (isSlotTaken(state.roomId,state.date,state.start,state.duration) ||
+      sheetTaken(state.vipRoom,state.date,state.start,state.duration) || state.start + state.duration > h.close)) {
+    state.start = null;
+    if (document.querySelector('[data-panel="2"].active, [data-panel="3"].active')) {
+      goStep(1);
+      document.getElementById("slotHint").textContent = "Jam sudah terisi. Pilih jam lain.";
+    }
+  }
   let html = "";
   for (let s = h.open; s + state.duration <= h.close; s++) {
     const end = s + state.duration;
@@ -261,11 +244,6 @@ function renderSlots() {
       renderSlots();
       grid.querySelector(".selected")?.focus({preventScroll:true});
     }));
-  if (state.start !== null) {
-    const stillOk = !isSlotTaken(state.roomId, state.date, state.start, state.duration) && !sheetTaken(state.vipRoom, state.date, state.start, state.duration) &&
-      state.start + state.duration <= h.close;
-    if (!stillOk) state.start = null;
-  }
 }
 
 function updateEstimate() {
@@ -284,8 +262,8 @@ function renderGamePick() {
   });
   box.innerHTML = available.map(g => `
     <button type="button" aria-pressed="${state.games.has(g.id)}" class="pick ${state.games.has(g.id) ? "selected" : ""}" data-pick="${g.id}">
-      <img src="${coverUrl(g)}" width="36" height="48" alt="" loading="lazy" referrerpolicy="no-referrer">
-      <span><b>${g.title}</b><small>${g.genre} , ${g.console}</small></span>
+      ${g.img ? `<img src="${esc(g.img)}" width="36" height="48" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <span><b>${esc(g.title)}</b><small>${esc(g.genre)} · ${esc(g.console)}</small></span>
     </button>`).join("");
   document.getElementById("gamePickHint").textContent =
     `Game yang tersedia di ${roomName(state.roomId)}: ${available.length} judul.`;
@@ -317,10 +295,6 @@ function renderSummary() {
     <div class="summary-row total"><span>Total biaya</span><b>${fmtIDR(total)}</b></div>`;
   document.getElementById("dpUploadBox").style.display = state.dp === "ya" ? "" : "none";
 }
-function esc(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
 /* ---------- Navigasi wizard ---------- */
 function goStep(n) {
   document.querySelectorAll("#steps li").forEach(li => {
@@ -360,6 +334,7 @@ function validStep2() {
 
 /* ---------- Simpan reservasi ---------- */
 function submitBooking() {
+  if (state.start === null) { goStep(1); validStep1(); return; }
   if (state.dp === "ya" && !state.dpFileName) {
     alert("Unggah bukti pembayaran DP terlebih dahulu, atau pilih opsi Tanpa DP.");
     return;
@@ -384,6 +359,7 @@ function submitBooking() {
     start: state.start,
     duration: state.duration,
     games: [...state.games],
+    gameTitles: [...state.games].map(id => GAMES.find(g => g.id === id).title),
     dp: state.dp === "ya",
     dpStatus: state.dp === "ya" ? "Menunggu Verifikasi" : "-",
     dpFile: state.dpFileName,
@@ -408,7 +384,7 @@ function submitBooking() {
       <div class="summary-row"><span>Ruangan</span><b>${room.name}, VIP ${booking.vipRoom}</b></div>
       <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(booking.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
       <div class="summary-row"><span>Jam</span><b>${fmtHour(booking.start)} – ${fmtHour(booking.start + booking.duration)} (${booking.duration} jam)</b></div>
-      <div class="summary-row"><span>Game</span><b>${booking.games.length ? booking.games.map(id => esc(GAMES.find(g => g.id === id)?.title || id)).join(", ") : "-"}</b></div>
+      <div class="summary-row"><span>Game</span><b>${gameNames(booking).map(esc).join(", ") || "-"}</b></div>
       <div class="summary-row"><span>Total biaya</span><b>${fmtIDR(booking.total)}</b></div>
       <div class="summary-row"><span>DP (50%)</span><b>${booking.dp ? fmtIDR(dpAmount) : "Tanpa DP"}</b></div>
       <div class="summary-row"><span>Sisa bayar di tempat</span><b>${fmtIDR(booking.total - dpAmount)}</b></div>
@@ -439,17 +415,18 @@ function lookup() {
     const room = ROOMS.find(r => r.id === b.roomId);
     const startDate = parseDateKey(b.date);
     startDate.setHours(b.start, 0, 0, 0);
-    const canCancel = b.status === "Terkonfirmasi" && (startDate - Date.now()) > 60 * 60 * 1000;
+    const canCancel = !b.cancelBy && b.status === "Terkonfirmasi" && (startDate - Date.now()) > 60 * 60 * 1000;
     return `<article class="result-card" style="margin-bottom:14px">
-      <h3>${esc(b.name)} <span class="code">${b.code}</span></h3>
-      <span class="status-pill status-${b.status}">${b.status}</span>
-      <div class="summary-row"><span>Ruangan</span><b>${room.name}</b></div>
+      <h3>${esc(b.name)} <span class="code">${esc(b.code)}</span></h3>
+      <span class="status-pill status-${esc(b.status)}">${esc(b.status)}</span>
+      <div class="summary-row"><span>Ruangan</span><b>${room.name}${b.vipRoom ? ", VIP " + esc(b.vipRoom) : ""}</b></div>
       <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(b.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
       <div class="summary-row"><span>Jam</span><b>${fmtHour(b.start)} – ${fmtHour(b.start + b.duration)} (${b.duration} jam)</b></div>
-      <div class="summary-row"><span>Game</span><b>${b.games.length ? b.games.map(id => esc(GAMES.find(g => g.id === id)?.title || id)).join(", ") : "-"}</b></div>
-      <div class="summary-row"><span>Total biaya</span><b>${fmtIDR(b.total)}</b></div>
-      <div class="summary-row"><span>Status DP</span><b>${b.dpStatus}</b></div>
-      ${canCancel ? `<div class="result-actions"><button class="btn btn-danger btn-sm" type="button" data-cancel="${b.code}">Batalkan Reservasi</button></div>
+      <div class="summary-row"><span>Game</span><b>${gameNames(b).map(esc).join(", ") || "-"}</b></div>
+      <div class="summary-row"><span>Total biaya</span><b>${b.total ? fmtIDR(b.total) : "Contoh"}</b></div>
+      <div class="summary-row"><span>Status DP</span><b>${esc(b.dpStatus)}</b></div>
+      ${b.cancelBy ? "<p>Menunggu persetujuan pembatalan dari supervisor.</p>" : ""}
+      ${canCancel ? `<div class="result-actions"><button class="btn btn-danger btn-sm" type="button" data-cancel="${esc(b.code)}">${b.dpStatus === "Terverifikasi" ? "Ajukan pembatalan" : "Batalkan reservasi"}</button></div>
       <p class="hint">Pembatalan hanya bisa dilakukan maksimal 60 menit sebelum jam mulai.</p>` : ""}
     </article>`;
   }).join("");
@@ -458,7 +435,7 @@ function lookup() {
       if (!confirm("Batalkan reservasi " + btn.dataset.cancel + "?")) return;
       const list = loadBookings();
       const b = list.find(x => x.code === btn.dataset.cancel);
-      if (b) { b.status = "Dibatalkan"; saveBookings(list); }
+      if (b) { requestCancellation(b, "Pelanggan"); saveBookings(list); renderSlots(); }
       renderRooms();
       renderLive();
       lookup();
@@ -689,7 +666,19 @@ function liveSummary() {
   return { occNow, freeNow: liveSheet.rooms - occNow, freeRemaining };
 }
 
+function showLocalSchedule() {
+  const date = new Date();
+  if (date.getHours() < 2) date.setDate(date.getDate()-1);
+  const list = loadBookings().filter(b => holdsRoom(b) && b.date === dateKey(date))
+    .sort((a,b) => a.start - b.start);
+  const local = document.getElementById("localToday");
+  local.hidden = !list.length;
+  local.innerHTML = "<strong>Simulasi di browser ini · Terpisah dari jadwal resmi</strong>" +
+    list.map(b => `<p>VIP ${esc(b.vipRoom)} · ${fmtHour(b.start)}–${fmtHour(b.start + b.duration)} · ${esc(b.status)}</p>`).join("");
+}
+
 function renderLive() {
+  showLocalSchedule();
   const ready = liveSheetDate && sheetState[dateKey(liveSheetDate)];
   const note = document.getElementById("liveNote");
   document.querySelector(".slot-legend").hidden = !liveSheet;
@@ -704,9 +693,36 @@ function renderLive() {
   renderVipRooms();
 }
 
-function coverUrl(game) {
-  return game.id === "gtavi" ? "assets/gtavi-cover.jpg" : game.img;
+function updateStaffLink() {
+  const session = JSON.parse(sessionStorage.getItem("atlasplay-staff-v2") || "null");
+  const link = document.querySelector(".staff-link");
+  if (["admin","supervisor"].includes(session?.role)) {
+    link.href = session.role + ".html";
+    link.textContent = session.role === "admin" ? "Panel admin" : "Supervisor";
+  } else {
+    link.href = "login.html";
+    link.textContent = "Login";
+  }
 }
+
+function syncBrowserData() {
+  updateStaffLink();
+  GAMES = readCatalog().active;
+  renderGames(document.getElementById("gameSearch").value, currentChip());
+  const count = state.games.size;
+  renderGamePick();
+  if (count !== state.games.size && document.querySelector('[data-panel="3"].active')) {
+    goStep(2);
+    document.getElementById("gamePickHint").textContent = "Katalog berubah. Periksa kembali pilihan game.";
+  }
+  renderSlots();
+  showLocalSchedule();
+  if (document.getElementById("lookupResult").childElementCount) lookup();
+}
+window.addEventListener("storage", e => {
+  if (!e.key || [BOOKING_KEY, CATALOG_KEY].includes(e.key)) syncBrowserData();
+});
+window.addEventListener("pageshow", e => { if (e.persisted) syncBrowserData(); });
 
 function selectRoom(id) {
   const select = document.getElementById("selRoom");
@@ -779,6 +795,7 @@ function initFabMenu() {
 
 /* ---------- Init ---------- */
 document.addEventListener("DOMContentLoaded", () => {
+  updateStaffLink();
   seedBookings();
   renderRooms();
   initGallery();

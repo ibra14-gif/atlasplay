@@ -67,6 +67,14 @@ button:active,a:active{opacity:.8}
 #live{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;padding:42px 0}
 #live .section-head,.slot-legend{margin:0}
 .vip-live-grid{grid-column:1/-1;min-height:44px}
+#localToday{grid-column:1/-1;color:var(--muted);font-size:15px}
+#localToday strong{color:var(--text)}
+.game-cover.no-cover:after{overflow-wrap:anywhere}
+.game-card h3,.pick b{overflow-wrap:anywhere}
+@media(max-width:390px){
+  .staff-link{font-size:14px}
+  .topbar-inner{gap:8px}
+}
 .vip-live-grid:has(>a),.vip-live-grid:empty{background:none;border:0;grid-column:2;grid-row:1}
 .vip-room-card{grid-template-columns:130px 1fr 110px;gap:18px;padding:14px 20px}
 .vip-room-head h4{font-size:25px}

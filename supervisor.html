@@ -1,25 +1,111 @@
-<!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Supervisor | AtlasPlay</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css"></head>
-<body><div class="main staff-main">
-<header class="topbar"><div class="topbar-inner">
-<a href="index.html" class="brand"><span class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></span></a>
-<div class="topbar-right"><button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">Keluar</button></div></div></header>
-
-<section class="section"><div class="section-head"><p class="eyebrow">Halaman supervisor</p>
-<h2>PANEL <span class="grad-text">SUPERVISOR</span></h2>
-<p class="section-sub">Cek reservasi yang masuk, verifikasi pembayaran DP, dan ubah status reservasi.</p></div>
-<div class="admin-box"><div class="admin-bar"><b>Reservasi masuk</b>
-<button class="btn btn-ghost btn-sm" type="button" id="refreshBtn">Muat ulang</button></div>
-<div id="accountBox"></div><div id="bookingList"></div></div></section></div>
-<script src="staff.js"></script>
-<script>
-if (role() !== "supervisor") location.href = "login.html";
-document.getElementById("logoutBtn").addEventListener("click", logout);
-const box = document.getElementById("bookingList");
-document.getElementById("refreshBtn").addEventListener("click", () => renderBookings(box));
-renderBookings(box);
-renderAccounts(document.getElementById('accountBox'));
-</script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Supervisor | AtlasPlay</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="lounge.css">
+  <link rel="stylesheet" href="staff.css">
+  <script src="shared.js" defer></script>
+  <script src="staff.js" defer></script>
+</head>
+<body data-page="supervisor">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Beranda Atlas">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 44 42h-8.6l-3.4-7.2H16L12.6 42H4L24 4zm0 14.4L18.9 30h10.2L24 18.4z"/></svg>
+      <span class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></span>
+    </a>
+    <span class="role">Supervisor</span>
+    <span id="user"></span>
+    <button class="btn btn-ghost btn-sm" id="logout">Keluar</button>
+  </div>
+</header>
+<p class="feedback" id="notice" role="status"></p>
+<main class="desk" hidden>
+  <div class="heading">
+    <div>
+      <h1>Laporan <em>VIP.</em></h1>
+      <p>Simulasi di browser ini. Data contoh tidak masuk laporan.</p>
+    </div>
+    <button class="btn btn-gradient" id="export">Unduh laporan CSV</button>
+  </div>
+  <nav class="tools" aria-label="Menu supervisor">
+    <a href="#metrics">Laporan</a><a href="#requests">Persetujuan</a><a href="#queue">Reservasi</a>
+    <a href="#catalog">Katalog game</a><a href="#team">Akun admin</a>
+  </nav>
+  <div id="metrics"></div>
+  <section class="report">
+    <div>
+      <h2>Pemakaian ruangan</h2>
+      <label>Periode laporan
+        <select id="period">
+          <option value="all">Semua tanggal</option>
+          <option value="1">Hari ini</option>
+          <option value="7">7 hari terakhir</option>
+          <option value="30">30 hari terakhir</option>
+        </select>
+      </label>
+      <p>Jam dan nilai sewa dihitung dari sesi selesai berdasarkan tanggal bermain (WIB). Pembayaran belum tercatat di kasir.</p>
+    </div>
+    <div id="bars"></div>
+  </section>
+  <section class="block">
+    <h2>Persetujuan pembatalan</h2>
+    <p>Semua tanggal · Pembatalan dengan DP terverifikasi perlu keputusan supervisor. Persetujuan tidak mengirim pengembalian dana.</p>
+    <div id="requests"></div>
+  </section>
+  <section class="block" id="queue">
+    <h2>Riwayat reservasi</h2>
+    <div class="filters">
+      <label>Cari reservasi<input type="search" id="query" placeholder="Kode, nama, atau nomor HP"></label>
+      <label>Tanggal main<input type="date" id="date"></label>
+      <label>Status<select id="filter">
+        <option value="">Semua status</option>
+        <option>Menunggu Verifikasi</option><option>Terkonfirmasi</option>
+        <option>Berlangsung</option><option>Selesai</option>
+        <option>Dibatalkan</option><option>Dilepas</option>
+      </select></label>
+      <button class="btn btn-ghost" id="reset">Reset filter</button>
+    </div>
+    <div id="bookings"></div>
+  </section>
+  <section class="block">
+    <h2 id="catalog">Katalog game</h2>
+    <p>Perubahan langsung tampil di katalog dan formulir reservasi browser ini. Riwayat lama tetap menyimpan judul game.</p>
+    <form id="addGame" class="filters">
+      <label>Judul game<input id="title" required maxlength="90" placeholder="Nama lengkap game"></label>
+      <label>Genre<select id="genre">
+        <option>Aksi</option><option>Olahraga</option><option>Balap</option><option>Fighting</option>
+        <option>RPG</option><option>Platform</option><option>Petualangan</option><option>Lainnya</option>
+      </select></label>
+      <label>Konsol<select id="consoleChoice">
+        <option>PS5, PS4</option><option>PS5</option><option>PS4</option>
+      </select></label>
+      <label>URL sampul (opsional)<input id="cover" type="url" pattern="https://.+" placeholder="https://" maxlength="1000"></label>
+      <button class="btn btn-gradient">Tambah game</button>
+    </form>
+    <div id="games"></div>
+  </section>
+  <section class="block">
+    <h2 id="team">Akun admin</h2>
+    <p>Gunakan kata sandi khusus simulasi. Perubahan hanya berlaku di browser ini.</p>
+    <form id="add" class="filters">
+      <label>Nama pengguna<input id="newUser" required maxlength="32" autocomplete="off"></label>
+      <label>Kata sandi baru<input id="newPass" type="password" minlength="8" required autocomplete="new-password" placeholder="Minimal 8 karakter"></label>
+      <button class="btn btn-gradient">Buat akun admin</button>
+    </form>
+    <div id="accounts"></div>
+  </section>
+</main>
+<dialog aria-labelledby="detailTitle">
+  <form method="dialog"><button class="btn btn-ghost btn-sm">Tutup</button></form>
+  <h2 id="detailTitle">Detail reservasi</h2>
+  <div id="detail"></div>
+</dialog>
+<noscript>Aktifkan JavaScript untuk membuka halaman staf.</noscript>
+</body>
+</html>
