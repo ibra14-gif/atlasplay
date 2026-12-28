@@ -4,13 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AtlasPlay, Reservasi VIP PlayStation | Atlas Happy Gaming</title>
-<meta name="description" content="Reservasi ruangan VIP PlayStation di Atlas Happy Gaming. Cek ketersediaan real-time, pilih game, bayar DP, dan dapatkan kode reservasi.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Cek jadwal ruang VIP PS5 dan PS4, harga sewa, serta katalog game Atlas Happy Gaming Yogyakarta.">
+<link rel="preload" href="assets/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="lounge.css">
 </head>
 <body>
 
@@ -29,13 +28,7 @@
           </svg>
           <span class="brand-text"><strong>ATLAS</strong><small>HAPPY GAMING</small></span>
         </a>
-        <div class="topbar-search">
-          <input type="search" id="heroSearch" placeholder="Cari game, ruangan, atau tanggal..." aria-label="Cari game atau ruangan">
-          <button class="btn btn-gradient btn-sm" id="heroSearchBtn" type="button">Cari</button>
-        </div>
         <div class="topbar-right">
-          <a href="login.html" class="btn btn-ghost btn-sm">Login</a>
-          <a href="#reservasi" class="btn btn-gradient btn-sm" id="topCta">Reservasi Sekarang</a>
           <div class="fab-menu" id="fabMenu">
             <button class="fab-btn" id="fabBtn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="fabNav">
               <span class="fab-icon" aria-hidden="true"></span>
@@ -45,10 +38,12 @@
               <a href="#ruangan"><span class="fab-label">Ruangan</span><span class="fab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span></a>
               <a href="#game"><span class="fab-label">Game</span><span class="fab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a5 5 0 0 1 4.9 6l-.8 3.2a2.5 2.5 0 0 1-4.5 1L15.5 16h-7l-1.1 2.2a2.5 2.5 0 0 1-4.5-1L2.1 14A5 5 0 0 1 7 8Z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg></span></a>
               <a href="#reservasi"><span class="fab-label">Reservasi</span><span class="fab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg></span></a>
-              <a href="#live"><span class="fab-label">Live</span><span class="fab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span></a>
+              <a href="#live"><span class="fab-label">Jadwal</span></a>
               <a href="#reservasiku"><span class="fab-label">Reservasiku</span><span class="fab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="m9.5 14.5 2 2 3.5-4"/></svg></span></a>
             </nav>
           </div>
+          <a href="login.html" class="staff-link">Login</a>
+          <a href="#reservasi" class="btn btn-gradient btn-sm" id="topCta">Reservasi</a>
         </div>
       </div>
     </header>
@@ -57,34 +52,32 @@
 
       <!-- HERO -->
       <section class="hero" id="hero">
-        <div class="hero-bg" id="heroBg"></div>
+        <div class="scene">
+          <img src="assets/ruangan-vip-atlas.svg" width="652" height="730" alt="Ruang VIP Atlas dengan TV, stik PlayStation, dan mural biru" fetchpriority="high">
+          <img src="assets/gtavi-hero.jpg" width="1600" height="900" alt="Grand Theft Auto VI" hidden>
+        </div>
         <div class="hero-inner">
-          <p class="hero-kicker"><span class="dot"></span> Atlas Happy Gaming, Yogyakarta. <span id="heroLiveCount">Memuat jadwal hari ini</span></p>
-          <h1>Ruangan VIP kosong? <span class="grad-text">Cek jamnya, booking, datang.</span></h1>
-          <p class="hero-sub">Tujuh ruangan VIP, VIP 7 sampai 13, buka setiap hari 09.00 sampai 02.00. Jadwal di halaman ini sama dengan jadwal karyawan, jadi jam yang kosong di sini memang kosong.</p>
+          <p class="hero-kicker">Atlas Happy Gaming <span>/</span> Yogyakarta</p>
+          <h1>Main bareng<br><span>di Atlas.</span></h1>
+          <p class="hero-sub">Sewa ruang VIP PS5 atau PS4 untuk 2–4 orang. Area reguler mulai Rp11.000 per jam.</p>
           <div class="hero-actions">
-            <a href="#reservasi" class="btn btn-gradient btn-lg">Booking ruangan</a>
-            <a href="#ruangan" class="btn btn-ghost btn-lg">Lihat Ruangan</a>
+            <a href="#reservasi" class="btn btn-gradient btn-lg">Reservasi VIP</a>
+            <a href="#ruangan" class="btn btn-ghost btn-lg">Lihat harga</a>
           </div>
-          <div class="hero-stats" id="heroStats">
-            <div><strong id="statFree">–</strong><span>slot kosong hari ini</span></div>
-            <div><strong>7</strong><span>ruangan VIP</span></div>
-            <div><strong>Rp11rb</strong><span>mulai / jam</span></div>
-            <div><strong>02.00</strong><span>tutup tiap malam</span></div>
-          </div>
+          <p class="hours">Setiap hari <strong>09.00 – 02.00 WIB</strong></p>
+        </div>
+        <div class="slides">
+          <span aria-live="polite" id="sceneLabel">01 / 02 &nbsp; Ruang VIP</span>
+          <button type="button" aria-label="Gambar sebelumnya">‹</button>
+          <button type="button" aria-label="Gambar berikutnya">›</button>
         </div>
       </section>
-
-      <!-- TICKER LIVE -->
-      <div class="ticker" aria-hidden="true">
-        <div class="ticker-track" id="tickerTrack"><!-- diisi JS --></div>
-      </div>
 
       <!-- LIVE: peta ketersediaan publik, tanpa data pemesan -->
       <section class="section" id="live">
         <div class="section-head">
           <h2>Jadwal hari ini</h2>
-          <p class="section-sub">Satu baris per ruangan, satu kotak per jam dari 09.00 sampai 02.00. Yang ditampilkan hanya kosong atau terisi, tanpa nama, nomor HP, kode, atau game pemesan.</p>
+          <p class="section-sub" id="liveNote" role="status">Memuat jadwal…</p>
         </div>
         <div class="slot-legend" aria-label="Keterangan warna slot">
           <span><i class="legend-dot free"></i> Kosong</span>
@@ -92,28 +85,27 @@
           <span><i class="legend-dot now"></i> Jam sekarang</span>
         </div>
         <div class="vip-live-grid" id="vipRoomGrid"><!-- diisi JS dari jadwal spreadsheet karyawan --></div>
-        <p class="fineprint center" id="liveNote">Memuat jadwal live dari spreadsheet karyawan Atlas.</p>
       </section>
 
       <!-- RUANGAN -->
       <section class="section" id="ruangan">
         <div class="section-head">
           <h2>Ruangan dan harga</h2>
-          <p class="section-sub">VIP PS5, VIP PS4, dan area reguler walk-in. Harga per jam dan paket 1 sampai 3 jam tertulis apa adanya.</p>
+          <p class="section-sub">Bandingkan tarif per jam dan paket bermain. Reservasi tersedia untuk ruang VIP.</p>
         </div>
         <div class="room-grid" id="roomGrid"><!-- diisi JS --></div>
-        <p class="fineprint center">Jam operasional: setiap hari 09.00&ndash;02.00. Area Reguler adalah area bermain umum tanpa ruangan khusus dan <strong>tidak tersedia reservasi</strong>, datang langsung (walk-in). Reservasi hanya untuk ruangan VIP. Foto ruangan: Atlas Happy Gaming via Google Maps.</p>
       </section>
 
       <!-- GAME -->
       <section class="section" id="game">
         <div class="section-head">
           <div>
-            <h2>Game di rak</h2>
+            <h2>Katalog game</h2>
             <p class="section-sub">Pilih game saat reservasi. Klik cover untuk langsung memasukkannya ke formulir.</p>
           </div>
           <div class="game-search">
-            <input type="search" id="gameSearch" placeholder="Cari judul game..." aria-label="Cari judul game">
+            <label for="gameSearch">Cari game</label>
+            <input type="search" id="gameSearch" placeholder="Judul atau genre">
           </div>
         </div>
         <div class="chips" id="heroChips">
@@ -125,15 +117,15 @@
           <button class="chip" data-filter="Balap" type="button">Balap</button>
         </div>
         <div class="game-grid" id="gameGrid"><!-- diisi JS --></div>
-        <p class="fineprint">Cover dan karakter game adalah milik pemegang hak cipta masing-masing dan ditampilkan sebagai informasi katalog. Daftar game lengkap dikelola staf Atlas.</p>
+        <p class="fineprint">Sampul game adalah milik masing-masing pemegang hak cipta. Tanyakan ketersediaan judul ke admin sebelum datang.</p>
       </section>
 
 
       <!-- RESERVASI -->
       <section class="section" id="reservasi">
         <div class="section-head">
-          <h2>Booking ruangan</h2>
-          <p class="section-sub">Pilih ruangan dan jam yang masih kosong, isi nama dan nomor HP, lalu simpan. Kode reservasi keluar setelah tersimpan, tunjukkan ke kasir saat datang.</p>
+          <h2>Reservasi VIP</h2>
+          <p class="section-sub">Simulasi reservasi ini hanya tersimpan di browser kamu. Untuk memesan, <a href="https://wa.me/6281806555888">hubungi admin Atlas</a>.</p>
         </div>
 
         <div class="wizard" id="wizard">
@@ -206,6 +198,7 @@
               <label>Pilih game <span class="hint-inline">(opsional - bisa dipilih lebih dari satu)</span></label>
               <div class="game-pick" id="gamePick"><!-- diisi JS --></div>
               <p class="hint" id="gamePickHint"></p>
+              <p class="hint error" id="contactError" role="alert"></p>
             </div>
             <div class="wizard-foot">
               <button class="btn btn-ghost" id="backStep1" type="button">&larr; Kembali</button>
@@ -219,7 +212,7 @@
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
               <div class="dp-card">
                 <h3>Down Payment (DP)</h3>
-                <p>DP dibayar melalui barcode/QRIS Atlas, lalu bukti pembayaran diunggah di sini dan diverifikasi admin. Sisa pembayaran dibayar saat datang dan diproses melalui kasir.</p>
+                <p>Simulasi DP. Gunakan file contoh saja. Bukti dan pembayaran tidak dikirim ke Atlas.</p>
                 <div class="seg" id="dpSeg">
                   <button type="button" data-dp="ya" class="active">Saya bayar DP</button>
                   <button type="button" data-dp="tidak">Tanpa DP</button>
@@ -228,7 +221,7 @@
                   <label class="upload" for="dpFile">
                     <span class="upload-icon">&#8682;</span>
                     <span id="dpFileLabel">Unggah bukti pembayaran DP (JPG/PNG, maks 5 MB)</span>
-                    <input type="file" id="dpFile" accept="image/png,image/jpeg" hidden>
+                    <input type="file" id="dpFile" accept="image/png,image/jpeg">
                   </label>
                   <p class="hint">DP yang disarankan: 50% dari total biaya. Status DP: Menunggu Verifikasi sampai admin memeriksa.</p>
                 </div>
@@ -246,7 +239,7 @@
             <div class="done-card">
               <div class="done-icon">&#10003;</div>
               <h3>Reservasi Berhasil Disimpan</h3>
-              <p>Simpan kode reservasi ini - tunjukkan ke kasir saat check-in.</p>
+              <p>Gunakan kode ini untuk mengecek simulasi di browser yang sama.</p>
               <div class="code-big" id="doneCode">AT-000000</div>
               <div id="doneDetail"></div>
               <div class="done-actions">
@@ -263,10 +256,9 @@
       <section class="section" id="arena">
         <div class="section-head">
           <h2>Di dalam ruangan</h2>
-          <p class="section-sub">Fasilitas yang memang ada di ruangan VIP, bukan daftar janji.</p>
         </div>
         <figure class="facility-photo">
-          <img src="assets/ruangan-vip-atlas.svg" alt="Ruangan VIP asli Atlas Happy Gaming, TV besar dengan lampu LED biru, mural graffiti, dan sofa kulit hitam">
+          <img src="assets/ruangan-vip-atlas.svg" width="652" height="730" loading="lazy" alt="Ruang VIP Atlas Happy Gaming">
           <figcaption>Ruangan VIP asli Atlas Happy Gaming: Smart TV 4K 43 inci, sofa dan AC sendiri, muat 2 sampai 4 orang. Foto: Atlas Happy Gaming via Google Maps.</figcaption>
         </figure>
         <div class="facility-list">
@@ -281,7 +273,7 @@
       <section class="section" id="reservasiku">
         <div class="section-head center">
           <h2>Cek reservasiku</h2>
-          <p class="section-sub">Masukkan kode reservasi atau nomor HP untuk melihat status, status DP, dan membatalkan reservasi.</p>
+          <label for="lookupInput" class="section-sub">Kode reservasi atau nomor HP yang tersimpan di browser ini</label>
         </div>
         <div class="lookup">
           <input type="text" id="lookupInput" placeholder="Contoh: AT-482913 atau 0812xxxx" aria-label="Kode reservasi atau nomor HP">
@@ -315,7 +307,6 @@
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
             </a>
           </div>
-          <p>Reservasi VIP , Walk-in Reguler , Member &amp; poin</p>
         </div>
       </div>
       <p class="footer-base">&copy; 2026 Atlas Happy Gaming , AtlasPlay</p>

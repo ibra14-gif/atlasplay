@@ -146,22 +146,16 @@ function renderRooms() {
     // Angka ketersediaan hanya dari spreadsheet karyawan; tanpa data sheet
     // (tab belum dibuat / belum termuat) tidak ada klaim slot kosong.
     const av = r.reservable && liveSheet ? sheetFreeSlotsToday(r.id) : null;
-    const availHtml = !r.reservable
-      ? `<span class="avail-badge">Walk-in, selalu buka</span>`
-      : av
-        ? (av.free > 0
-          ? `<span class="avail-badge"><span class="live-dot">●</span> Tersedia ${av.free} slot hari ini</span>`
-          : `<span class="avail-badge full">Penuh hari ini</span>`)
-        : `<span class="avail-badge">${liveSheetMissing() ? "Jadwal hari ini belum dibuka, cek ke admin" : "Memuat ketersediaan live"}</span>`;
+    const status = !r.reservable ? "Datang langsung" : av
+      ? (av.free ? `${av.free} slot tersisa hari ini` : "Slot hari ini habis")
+      : "Cek jadwal dengan admin";
     return `
-    <article class="room-card ${r.featured ? "featured" : ""}">
+    <article class="room-card">
       <div class="room-media">
-        ${r.tag ? `<span class="room-tag">${r.tag}</span>` : ""}
-        <img src="${r.img}" alt="Ruangan ${r.name} Atlas Happy Gaming" loading="lazy" referrerpolicy="no-referrer">
-        ${availHtml}
+        <h3>${r.name}</h3>
+        <p>${status}</p>
       </div>
       <div class="room-body">
-        <h3>${r.name}</h3>
         <p class="room-desc">${r.desc}</p>
         <div class="room-price"><strong>${fmtIDR(r.hourly)}</strong><span>/ jam</span></div>
         <div class="bundles">
@@ -171,18 +165,14 @@ function renderRooms() {
         </div>
         <ul class="facilities">${r.facilities.map(f => `<li>${f}</li>`).join("")}</ul>
         ${r.reservable
-          ? `<div class="room-foot"><span class="freq">Paling sering: 2 jam</span></div>
-             <button class="btn btn-gradient" type="button" data-book-room="${r.id}">Reservasi ${r.name}</button>`
+          ? `<button class="btn btn-gradient" type="button" data-book-room="${r.id}">Reservasi ${r.name}</button>`
           : `<p class="room-note">Tanpa reservasi, datang langsung (walk-in) selama jam operasional.</p>`}
       </div>
     </article>`;
   }).join("");
   grid.querySelectorAll("[data-book-room]").forEach(btn =>
     btn.addEventListener("click", () => {
-      state.roomId = btn.dataset.bookRoom;
-      document.getElementById("selRoom").value = state.roomId;
-      syncStep1();
-      document.getElementById("reservasi").scrollIntoView({ behavior: "smooth" });
+      selectRoom(btn.dataset.bookRoom);
     }));
 }
 
@@ -198,16 +188,14 @@ function renderGames(filterText = "", chip = "all") {
       g.genre === chip;
     return matchText && matchChip;
   });
-  const badgeLabel = { hot: "HOT", new: "NEW", popular: "POPULAR" };
   grid.innerHTML = list.length ? list.map(g => `
     <button class="game-card" type="button" data-game="${g.id}">
-      <span class="game-cover">
-        ${g.badge ? `<span class="game-badge ${g.badge}">${badgeLabel[g.badge]}</span>` : ""}
-        <img src="${g.img}" alt="Cover art ${g.title}" loading="lazy" referrerpolicy="no-referrer">
+      <span class="game-cover" data-title="${esc(g.title)}">
+        <img src="${coverUrl(g)}" width="300" height="400" alt="" loading="lazy" referrerpolicy="no-referrer">
       </span>
       <span class="game-card-body">
         <h3>${g.title}</h3>
-        <span class="game-meta"><span>${g.genre} , ${g.console}</span>${g.score ? `<span class="score">&#9733; ${g.score}</span>` : ""}</span>
+        <span class="game-meta">${g.genre} · ${g.console}</span>
         <span class="game-rooms">${g.rooms.map(rid => `<span class="${rid === "vip-ps5" ? "ps5" : ""}">${roomName(rid)}</span>`).join("")}</span>
       </span>
     </button>`).join("")
@@ -215,12 +203,8 @@ function renderGames(filterText = "", chip = "all") {
   grid.querySelectorAll("[data-game]").forEach(card =>
     card.addEventListener("click", () => {
       const g = GAMES.find(x => x.id === card.dataset.game);
-      // Pilih game itu di langkah 2 lalu arahkan ke reservasi
-      if (g.rooms.includes(state.roomId)) state.games.add(g.id);
-      else { state.roomId = g.rooms[0]; state.games.add(g.id); }
-      document.getElementById("selRoom").value = state.roomId;
-      renderGamePick(); syncStep1();
-      document.getElementById("reservasi").scrollIntoView({ behavior: "smooth" });
+      state.games.add(g.id);
+      selectRoom(g.rooms.includes(state.roomId) ? state.roomId : g.rooms[0]);
     }));
 }
 function roomName(id) {
@@ -259,21 +243,23 @@ function renderSlots() {
     const taken = isSlotTaken(state.roomId, state.date, s, state.duration) || sheetTaken(state.vipRoom, state.date, s, state.duration);
     const past = isToday && s <= now.getHours();
     const disabled = taken || past;
-    const label = taken ? "Terpesan" : past ? "Lewat" : "Tersedia";
-    html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label} , s.d. ${fmtHour(end)}</small></button>`;
+    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? "Tersedia" : "Simulasi";
+    html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" aria-pressed="${state.start === s}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label}<br>sampai ${fmtHour(end)}</small></button>`;
   }
   grid.innerHTML = html || `<p class="hint">Tidak ada slot yang muat untuk durasi ini pada tanggal tersebut.</p>`;
   const sheetHint = document.getElementById("slotHint");
   if (sheetHint && sheetCache[state.date] === null) {
-    sheetHint.textContent = "Jadwal resmi tanggal ini belum dibuka di spreadsheet karyawan; ketersediaan slot mengikuti konfirmasi admin.";
+    sheetHint.textContent = "Jadwal resmi belum tersedia. Hubungi admin untuk memastikan jam kosong.";
   } else if (sheetHint && sheetHint.textContent.startsWith("Jadwal resmi")) {
     sheetHint.textContent = "";
   }
   grid.querySelectorAll(".slot:not(:disabled)").forEach(btn =>
     btn.addEventListener("click", () => {
       state.start = Number(btn.dataset.start);
-      document.getElementById("slotHint").textContent = "";
+      sheetHint.textContent = "";
+      sheetHint.classList.remove("error");
       renderSlots();
+      grid.querySelector(".selected")?.focus({preventScroll:true});
     }));
   if (state.start !== null) {
     const stillOk = !isSlotTaken(state.roomId, state.date, state.start, state.duration) && !sheetTaken(state.vipRoom, state.date, state.start, state.duration) &&
@@ -297,8 +283,8 @@ function renderGamePick() {
     if (!available.some(g => g.id === id)) state.games.delete(id);
   });
   box.innerHTML = available.map(g => `
-    <button type="button" class="pick ${state.games.has(g.id) ? "selected" : ""}" data-pick="${g.id}">
-      <img src="${g.img}" alt="Cover ${g.title}" referrerpolicy="no-referrer">
+    <button type="button" aria-pressed="${state.games.has(g.id)}" class="pick ${state.games.has(g.id) ? "selected" : ""}" data-pick="${g.id}">
+      <img src="${coverUrl(g)}" width="36" height="48" alt="" loading="lazy" referrerpolicy="no-referrer">
       <span><b>${g.title}</b><small>${g.genre} , ${g.console}</small></span>
     </button>`).join("");
   document.getElementById("gamePickHint").textContent =
@@ -307,7 +293,8 @@ function renderGamePick() {
     btn.addEventListener("click", () => {
       const id = btn.dataset.pick;
       state.games.has(id) ? state.games.delete(id) : state.games.add(id);
-      renderGamePick();
+      btn.classList.toggle("selected", state.games.has(id));
+      btn.setAttribute("aria-pressed", String(state.games.has(id)));
     }));
 }
 
@@ -345,7 +332,7 @@ function goStep(n) {
     p.classList.toggle("active", Number(p.dataset.panel) === n));
   if (n === 2) renderGamePick();
   if (n === 3) renderSummary();
-  document.getElementById("wizard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  document.getElementById("wizard").scrollIntoView();
 }
 
 function validStep1() {
@@ -364,7 +351,10 @@ function validStep2() {
   const phoneOk = /^(\+?62|0)?8\d{7,14}$/.test(phone.value.trim()) || (digits.length >= 8 && digits.length <= 15 && digits.startsWith("08"));
   name.classList.toggle("error", name.value.trim().length < 2);
   phone.classList.toggle("error", !phoneOk);
-  if (name.value.trim().length < 2 || !phoneOk) ok = false;
+  ok = name.value.trim().length >= 2 && phoneOk;
+  document.getElementById("contactError").textContent = ok ? "" :
+    name.value.trim().length < 2 ? "Masukkan nama minimal dua karakter." : "Periksa nomor HP, misalnya 081234567890.";
+  if (!ok) (name.value.trim().length < 2 ? name : phone).focus();
   return ok;
 }
 
@@ -406,12 +396,11 @@ function submitBooking() {
   saveBookings(list);
   renderRooms();
   renderLive();
-  renderHeroStats();
   document.getElementById("doneCode").textContent = booking.code;
   const dpAmount = booking.dp ? Math.round(booking.total / 2 / 1000) * 1000 : 0;
   document.getElementById("doneDetail").innerHTML = `
     <div class="summary-card receipt" style="text-align:left;max-width:520px;margin:0 auto">
-      <div class="receipt-head"><b>ATLAS HAPPY GAMING</b><span>Bukti Reservasi VIP</span></div>
+      <div class="receipt-head"><b>ATLAS HAPPY GAMING</b><span>Simulasi reservasi VIP</span></div>
       <div class="summary-row"><span>Kode reservasi</span><b>${booking.code}</b></div>
       <div class="summary-row"><span>Nama</span><b>${esc(booking.name)}</b></div>
       <div class="summary-row"><span>No. HP</span><b>${esc(booking.phone)}</b></div>
@@ -425,12 +414,12 @@ function submitBooking() {
       <div class="summary-row"><span>Sisa bayar di tempat</span><b>${fmtIDR(booking.total - dpAmount)}</b></div>
       <div class="summary-row"><span>Status DP</span><b>${booking.dpStatus}</b></div>
       <div class="summary-row"><span>Status reservasi</span><b>${booking.status}</b></div>
-      <p class="receipt-note">Tunjukkan kode ini ke kasir saat check-in. Pembatalan/perubahan maksimal 60 menit sebelum jam mulai. Reservasi ber-DP yang tidak hadir 15 menit setelah jam mulai dilepas otomatis.<br>WhatsApp Admin: 0818-0655-5888, Jl. Candi Gebang No. 8, Yogyakarta, Buka setiap hari 09.00–02.00</p>
+      <p class="receipt-note">Simulasi ini hanya tersimpan di browser dan tidak berlaku untuk check-in. Untuk memesan, hubungi admin Atlas di 0818-0655-5888.</p>
     </div>`;
   document.querySelectorAll("#steps li").forEach(li => li.classList.add("done"));
   document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));
   document.querySelector('[data-panel="done"]').classList.add("active");
-  document.getElementById("wizard").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("wizard").scrollIntoView();
 }
 
 /* ---------- Cek status / batal ---------- */
@@ -441,7 +430,7 @@ function lookup() {
   const normPhone = q.replace(/\D/g, "");
   const found = loadBookings().filter(b =>
     b.code.toLowerCase() === q.toLowerCase() ||
-    b.phone.replace(/\D/g, "").endsWith(normPhone.slice(-8)));
+    (/^\+?[\d\s-]+$/.test(q) && normPhone.length >= 8 && b.phone.replace(/\D/g, "").endsWith(normPhone.slice(-8))));
   if (!found.length) {
     box.innerHTML = `<p class="empty-note">Reservasi tidak ditemukan. Periksa kembali kode atau nomor HP-mu.</p>`;
     return;
@@ -472,7 +461,6 @@ function lookup() {
       if (b) { b.status = "Dibatalkan"; saveBookings(list); }
       renderRooms();
       renderLive();
-      renderHeroStats();
       lookup();
     }));
 }
@@ -557,7 +545,7 @@ async function fetchSheetFor(d) {
     for (const cand of candidates) {
       const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
         "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(cand.name) + "&_=" + Date.now();
-      const res = await fetch(url);
+      const res = await fetch(url, {signal: AbortSignal.timeout(12000)});
       if (!res.ok) continue;
       sawResponse = true;
       const candRows = parseCSV(await res.text());
@@ -642,7 +630,7 @@ async function fetchLiveSheet() {
   // Tab belum dibuat / gagal dibaca: peta dikosongkan dan pesan alasannya
   // ditampilkan, bukan angka ketersediaan dari data lokal.
   liveSheet = occupied ? { rooms: 7, occupied, fetchedAt: new Date() } : null;
-  renderLive(); renderHeroStats(); renderRooms(); renderVipRooms(); renderSlots();
+  renderLive(); renderRooms(); renderSlots();
 }
 function liveSheetMissing() {
   return !liveSheet && liveSheetDate && sheetState[dateKey(liveSheetDate)] === "missing";
@@ -657,9 +645,7 @@ function renderVipRooms() {
   const grid = document.getElementById("vipRoomGrid");
   if (!grid) return;
   if (!liveSheet) {
-    grid.innerHTML = liveSheetMissing()
-      ? `<p class="empty-note">Jadwal hari ini (${sheetNameFor(liveSheetDate)}) belum dibuka di spreadsheet karyawan. Ketersediaan ruangan mengikuti konfirmasi admin.</p>`
-      : `<p class="empty-note">Jadwal live belum termuat.</p>`;
+    grid.innerHTML = '<a class="btn btn-ghost" href="https://wa.me/6281806555888">Cek jadwal via WhatsApp</a>';
     return;
   }
   const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
@@ -667,14 +653,16 @@ function renderVipRooms() {
     const occ = new Set(liveSheet.occupied.filter(o => o.room === n).map(o => o.hour));
     const busyNow = occ.has(cur);
     const freeLeft = [...Array(26).keys()].filter(h => h > cur && h >= 9 && !occ.has(h)).length;
-    const strip = [...Array(17).keys()].map(i => 9 + i).map(h =>
-      `<span class="slot-cell ${occ.has(h) ? "taken" : "free"} ${h === cur ? "now" : ""}" title="${fmtHour(h)}–${fmtHour(h+1)} ${occ.has(h) ? "terisi" : "kosong"}"></span>`).join("");
+    const strip = Array.from({length:17}, (_, i) => {
+      const h = i + 9;
+      const label = fmtHour(h) + (occ.has(h) ? " terisi" : " kosong");
+      return `<span role="img" aria-label="${label}" class="slot-cell ${occ.has(h) ? "taken" : "free"} ${h === cur ? "now" : ""}" title="${label}">${String(h % 24).padStart(2,"0")}</span>`;
+    }).join("");
     return `<article class="vip-room-card ${busyNow ? "busy" : "available"}">
       <div class="vip-room-head"><h4>VIP ${n} <small>${[7,13].includes(n) ? "PS5" : "PS4"}</small></h4>
-      <span class="vip-status">${busyNow ? "Terisi sekarang" : "Kosong sekarang"}</span></div>
-      <p>${freeLeft} slot kosong tersisa hari ini</p>
+      <span class="vip-status">${cur < 9 ? "Belum buka" : busyNow ? "Terisi" : "Kosong"}</span></div>
+      <p>${freeLeft} slot tersisa</p>
       <div class="slot-strip">${strip}</div>
-      <div class="slot-scale"><span>09.00</span><span>02.00</span></div>
     </article>`;
   }).join("");
 }
@@ -701,70 +689,51 @@ function liveSummary() {
   return { occNow, freeNow: liveSheet.rooms - occNow, freeRemaining };
 }
 
-/* ---------- Render: ketersediaan slot publik + ticker ----------
-   Publik hanya melihat status kosong atau terisi per ruangan dan jam.
-   Kode reservasi, game, dan nama pemesan tidak ditampilkan di beranda;
-   tabel rinci ada di halaman admin. */
 function renderLive() {
-  renderVipRooms();
+  const ready = liveSheetDate && sheetState[dateKey(liveSheetDate)];
   const note = document.getElementById("liveNote");
-  const track = document.getElementById("tickerTrack");
+  document.querySelector(".slot-legend").hidden = !liveSheet;
   if (liveSheet) {
-    const sum = liveSummary();
-    if (note) note.textContent = "Data langsung dari jadwal spreadsheet karyawan Atlas, diperbarui berkala. Detail pemesan hanya dapat diakses admin.";
-    const items = [
-      `<span><span class="live-dot">●</span> <b>${sum.freeNow} dari 7 ruangan VIP</b> tersedia sekarang</span>`,
-      `<span>Sisa <b>${sum.freeRemaining} slot</b> VIP hari ini</span>`,
-      `<span>Data langsung dari jadwal reservasi Atlas</span>`,
-      `<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`,
-    ];
-    if (track) track.innerHTML = (items.join("") + items.join(""));
+    note.textContent = liveSummary().freeRemaining + " slot tersisa · Setiap kotak mewakili satu jam.";
+  } else if (ready) {
+    note.textContent = liveSheetMissing() ? "Jadwal hari ini belum dibuka." : "Jadwal belum bisa dimuat. Tanyakan jam kosong ke admin.";
+  } else {
+    note.textContent = "Memuat jadwal…";
     return;
   }
-  if (note) note.textContent = liveSheetMissing()
-    ? `Tab jadwal ${sheetNameFor(liveSheetDate)} belum dibuat karyawan, jadi peta ketersediaan hari ini belum bisa ditampilkan. Hubungi WhatsApp Admin untuk memastikan slot kosong.`
-    : "Jadwal live belum termuat. Ketersediaan slot mengikuti konfirmasi admin, hubungi WhatsApp Admin untuk memastikan.";
-  const items = [
-    `<span>${liveSheetMissing() ? "Jadwal hari ini belum dibuka, cek slot kosong ke admin" : "Jadwal live belum termuat, cek slot kosong ke admin"}</span>`,
-    `<span><b>GTA VI</b>, game paling banyak dipilih minggu ini</span>`,
-    `<span>DP 50%, kode reservasi langsung terbit setelah disimpan</span>`,
-  ];
-  if (track) track.innerHTML = (items.join("") + items.join(""));
+  renderVipRooms();
 }
 
-function renderHeroStats() {
-  const sum = liveSummary();
-  if (sum) {
-    const stat = document.getElementById("statFree");
-    const live = document.getElementById("heroLiveCount");
-    if (stat) stat.textContent = sum.freeRemaining;
-    if (live) live.textContent = sum.freeNow > 0
-      ? `${sum.freeNow} dari 7 ruangan VIP tersedia sekarang`
-      : "Semua ruangan VIP terisi sekarang";
-    return;
-  }
-  // Tanpa data sheet tidak ada angka slot yang bisa diklaim.
-  const stat = document.getElementById("statFree");
-  const live = document.getElementById("heroLiveCount");
-  if (stat) stat.textContent = "–";
-  if (live) live.textContent = liveSheetMissing()
-    ? "jadwal hari ini belum dibuka, cek ke admin"
-    : "memuat jadwal live dari spreadsheet karyawan";
+function coverUrl(game) {
+  return game.id === "gtavi" ? "assets/gtavi-cover.jpg" : game.img;
 }
 
-/* Hero: artwork membesar mengikuti scroll (efek scroll-expansion, 21st.dev) */
-function initHeroScroll() {
-  const bg = document.getElementById("heroBg");
-  if (!bg) return;
-  const onScroll = () => {
-    const y = Math.min(window.scrollY, 600);
-    bg.style.transform = `scale(${1.12 + y * 0.00018})`;
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+function selectRoom(id) {
+  const select = document.getElementById("selRoom");
+  select.value = id;
+  select.dispatchEvent(new Event("change"));
+  goStep(1);
+  document.getElementById("reservasi").scrollIntoView();
 }
 
-/* ---------- FAB menu: satu tombol bulat, menu bulat turun ke bawah ---------- */
+function initGallery() {
+  const pictures = document.querySelectorAll(".scene img");
+  document.querySelectorAll(".slides button").forEach(button => {
+    button.addEventListener("click", () => {
+      pictures.forEach(img => img.hidden = !img.hidden);
+      document.getElementById("sceneLabel").textContent = pictures[0].hidden
+        ? "02 / 02   Grand Theft Auto VI" : "01 / 02   Ruang VIP";
+    });
+  });
+  document.addEventListener("error", event => {
+    const img = event.target;
+    if (img.matches?.(".game-cover img, .pick img")) {
+      img.hidden = true;
+      img.parentElement.classList.add("no-cover");
+    }
+  }, true);
+}
+
 function initFabMenu() {
   const menu = document.getElementById("fabMenu");
   const btn = document.getElementById("fabBtn");
@@ -778,16 +747,32 @@ function initFabMenu() {
     e.stopPropagation();
     setOpen(!menu.classList.contains("open"));
   });
-  menu.querySelectorAll(".fab-nav a").forEach(a => a.addEventListener("click", () => {
-    menu.querySelectorAll(".fab-nav a").forEach(x => x.classList.remove("active"));
-    a.classList.add("active");
-    setOpen(false);
-  }));
+  const links = document.querySelectorAll(".fab-nav a, .tabbar a");
+  const sections = document.querySelectorAll("#hero, main > section[id]");
+  const updateNavigation = () => {
+    let target = "#beranda";
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > 120) break;
+      target = section.id === "hero" ? "#beranda" : "#" + section.id;
+    }
+    links.forEach(link => {
+      const active = link.hash === target;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+  updateNavigation();
+  window.addEventListener("scroll", updateNavigation, {passive:true});
+  links.forEach(link => link.addEventListener("click", () => setOpen(false)));
   document.addEventListener("click", (e) => {
     if (!menu.contains(e.target)) setOpen(false);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setOpen(false);
+    if (e.key === "Escape" && menu.classList.contains("open")) {
+      setOpen(false);
+      btn.focus();
+    }
   });
 }
 
@@ -796,11 +781,10 @@ function initFabMenu() {
 document.addEventListener("DOMContentLoaded", () => {
   seedBookings();
   renderRooms();
+  initGallery();
   renderGames();
   renderGamePick();
   renderLive();
-  renderHeroStats();
-  initHeroScroll();
   initFabMenu();
   updateHoursBadge();
   setInterval(updateHoursBadge, 60000);
@@ -850,11 +834,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("dpUploadBox").style.display = state.dp === "ya" ? "" : "none";
     }));
   document.getElementById("dpFile").addEventListener("change", e => {
+    state.dpFileName = "";
+    document.getElementById("dpFileLabel").textContent = "Pilih file contoh (JPG/PNG, maks. 5 MB)";
     const f = e.target.files[0];
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) { alert("Ukuran file maksimal 5 MB."); e.target.value = ""; return; }
     state.dpFileName = f.name;
-    document.getElementById("dpFileLabel").textContent = "Bukti terunggah: " + f.name;
+    document.getElementById("dpFileLabel").textContent = "File dipilih: " + f.name;
   });
 
   // Navigasi wizard
@@ -884,6 +870,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("newBookingBtn").addEventListener("click", () => {
     state.start = null; state.games = new Set(); state.dpFileName = "";
+    document.getElementById("dpFile").value = "";
     document.getElementById("dpFileLabel").textContent = "Unggah bukti pembayaran DP (JPG/PNG, maks 5 MB)";
     document.getElementById("agreeRules").checked = false;
     renderGamePick(); syncStep1(); goStep(1);
@@ -892,21 +879,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // Pencarian & filter
   document.getElementById("gameSearch").addEventListener("input", e =>
     renderGames(e.target.value, currentChip()));
-  document.getElementById("heroSearchBtn").addEventListener("click", () => {
-    const q = document.getElementById("heroSearch").value;
-    document.getElementById("gameSearch").value = q;
-    renderGames(q, currentChip());
-    document.getElementById("game").scrollIntoView({ behavior: "smooth" });
-  });
-  document.getElementById("heroSearch").addEventListener("keydown", e => {
-    if (e.key === "Enter") document.getElementById("heroSearchBtn").click();
-  });
   document.getElementById("heroChips").querySelectorAll(".chip").forEach(chip =>
     chip.addEventListener("click", () => {
       document.getElementById("heroChips").querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
       renderGames(document.getElementById("gameSearch").value, chip.dataset.filter);
-      document.getElementById("game").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("game").scrollIntoView();
     }));
 
   // Lookup
@@ -915,135 +893,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter") lookup();
   });
 
-  initGlassSelects();
   syncStep1();
 });
-
-/* ---------- Dropdown kustom glass neon ----------
-   Select asli tetap sumber nilai dan event change, jadi logika reservasi
-   tidak berubah. Tombol pill kaca dan daftar panel kaca hanya tampilan. */
-function initGlassSelects() {
-  document.querySelectorAll(".field select").forEach(select => {
-    if (select.dataset.glassSelect) return;
-    select.dataset.glassSelect = "1";
-    const wrap = document.createElement("div");
-    wrap.className = "glass-select";
-    select.parentNode.insertBefore(wrap, select);
-    wrap.appendChild(select);
-    select.tabIndex = -1;
-    select.setAttribute("aria-hidden", "true");
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "glass-select-btn";
-    btn.setAttribute("aria-haspopup", "listbox");
-    btn.setAttribute("aria-expanded", "false");
-    const labelText = document.querySelector(`label[for="${select.id}"]`);
-    if (labelText) btn.setAttribute("aria-label", labelText.textContent.trim());
-    btn.innerHTML = '<span class="glass-select-label"></span><span class="glass-select-chevron" aria-hidden="true"></span>';
-    const list = document.createElement("ul");
-    list.className = "glass-select-list";
-    list.setAttribute("role", "listbox");
-    list.hidden = true;
-    wrap.append(btn, list);
-    const label = btn.querySelector(".glass-select-label");
-    let activeIndex = -1;
-
-    const options = () => [...select.options];
-    const sync = () => {
-      const opts = options();
-      const current = opts[select.selectedIndex] || opts[0];
-      label.textContent = current ? current.textContent : "";
-      [...list.children].forEach((li, i) => {
-        const selected = i === select.selectedIndex;
-        li.classList.toggle("selected", selected);
-        li.setAttribute("aria-selected", selected ? "true" : "false");
-        li.classList.toggle("active", i === activeIndex);
-      });
-    };
-    const rebuild = () => {
-      list.innerHTML = "";
-      options().forEach((opt, i) => {
-        const li = document.createElement("li");
-        li.className = "glass-select-option";
-        li.setAttribute("role", "option");
-        li.id = `${select.id}-opt-${i}`;
-        li.textContent = opt.textContent;
-        li.addEventListener("mouseenter", () => { activeIndex = i; sync(); });
-        li.addEventListener("click", () => choose(i));
-        list.appendChild(li);
-      });
-      sync();
-    };
-    const setOpen = open => {
-      list.hidden = !open;
-      wrap.classList.toggle("open", open);
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) {
-        document.querySelectorAll(".glass-select.open").forEach(other => {
-          if (other !== wrap) other.querySelector(".glass-select-btn").click();
-        });
-        activeIndex = Math.max(0, select.selectedIndex);
-        sync();
-      } else {
-        btn.removeAttribute("aria-activedescendant");
-      }
-    };
-    const choose = i => {
-      const opt = options()[i];
-      if (!opt) return;
-      const changed = select.value !== opt.value;
-      select.value = opt.value;
-      activeIndex = i;
-      sync();
-      setOpen(false);
-      btn.focus();
-      if (changed) select.dispatchEvent(new Event("change", { bubbles: true }));
-    };
-    btn.addEventListener("click", () => setOpen(list.hidden));
-    btn.addEventListener("keydown", e => {
-      const opts = options();
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (list.hidden) { setOpen(true); return; }
-        activeIndex = e.key === "ArrowDown"
-          ? Math.min(opts.length - 1, activeIndex + 1)
-          : Math.max(0, activeIndex - 1);
-        sync();
-        btn.setAttribute("aria-activedescendant", `${select.id}-opt-${activeIndex}`);
-        list.children[activeIndex]?.scrollIntoView({ block: "nearest" });
-      } else if (e.key === "Home" || e.key === "End") {
-        if (list.hidden) return;
-        e.preventDefault();
-        activeIndex = e.key === "Home" ? 0 : opts.length - 1;
-        sync();
-        btn.setAttribute("aria-activedescendant", `${select.id}-opt-${activeIndex}`);
-      } else if ((e.key === "Enter" || e.key === " ") && !list.hidden) {
-        e.preventDefault();
-        choose(activeIndex);
-      } else if (e.key === "Escape" && !list.hidden) {
-        e.preventDefault();
-        setOpen(false);
-      } else if (e.key === "Tab" && !list.hidden) {
-        setOpen(false);
-      }
-    });
-    document.addEventListener("click", e => {
-      if (!wrap.contains(e.target) && !list.hidden) setOpen(false);
-    });
-    if (labelText) labelText.addEventListener("click", e => { e.preventDefault(); btn.focus(); setOpen(list.hidden); });
-    select.addEventListener("change", sync);
-    new MutationObserver(rebuild).observe(select, { childList: true });
-    // Nilai yang diubah dari kode lain (kartu ruangan, kartu game) ikut tersinkron.
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
-    Object.defineProperty(select, "value", {
-      get() { return descriptor.get.call(this); },
-      set(v) { descriptor.set.call(this, v); sync(); },
-      configurable: true
-    });
-    rebuild();
-  });
-}
 
 function currentChip() {
   const active = document.querySelector("#heroChips .chip.active");
