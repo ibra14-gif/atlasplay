@@ -132,19 +132,19 @@
           <ol class="steps" id="steps">
             <li class="active" data-step="1"><span>01</span> Ruangan &amp; Jadwal</li>
             <li data-step="2"><span>02</span> Game &amp; Data Diri</li>
-            <li data-step="3"><span>03</span> DP &amp; Konfirmasi</li>
+            <li data-step="3"><span>03</span> Konfirmasi</li>
           </ol>
 
           <!-- STEP 1 -->
           <div class="step-panel active" data-panel="1">
             <div class="field-grid">
               <div class="field">
-                <label for="selRoom">Ruangan VIP</label>
+                <label for="selRoom">Konsol</label>
                 <select id="selRoom"></select>
                 <p class="hint" id="roomHint"></p>
               </div>
               <div class="field">
-                <label for="selVipRoom">Nomor ruangan</label>
+                <label for="selVipRoom">Nomor ruang VIP</label>
                 <select id="selVipRoom"></select>
                 <p class="hint" id="vipRoomHint">Jadwal mengikuti ruangan yang dipilih.</p>
               </div>
@@ -183,10 +183,14 @@
               </div>
               <div class="field">
                 <label for="inpPhone">Nomor HP / WhatsApp</label>
-                <input type="tel" id="inpPhone" placeholder="08xxxxxxxxxx" autocomplete="tel">
-                <p class="hint">8&ndash;15 digit angka, boleh diawali +62. Dipakai untuk check-in dan cek status.</p>
+                <input type="tel" id="inpPhone" maxlength="24" placeholder="08xxxxxxxxxx" autocomplete="tel">
+                <p class="hint">Gunakan nomor aktif dengan awalan 08 atau +62.</p>
               </div>
-              <div class="field">
+              <div class="field" id="memberField">
+                <label for="inpMember">Member <span class="hint-inline">(opsional)</span></label>
+                <input type="text" id="inpMember" maxlength="60" placeholder="Nomor atau nama member">
+              </div>
+              <div class="field" id="staffMember" hidden>
                 <label for="selMember">Status member</label>
                 <select id="selMember">
                   <option value="Non-member">Non-member</option>
@@ -198,11 +202,15 @@
               <label>Pilih game <span class="hint-inline">(opsional - bisa dipilih lebih dari satu)</span></label>
               <div class="game-pick" id="gamePick"><!-- diisi JS --></div>
               <p class="hint" id="gamePickHint"></p>
-              <p class="hint error" id="contactError" role="alert"></p>
             </div>
+            <div class="field" id="feedbackField">
+              <label for="inpFeedback">Kritik &amp; saran <span class="hint-inline">(opsional)</span></label>
+              <textarea id="inpFeedback" rows="3" maxlength="300" placeholder="Tulis masukan untuk Atlas"></textarea>
+            </div>
+            <p class="hint error" id="contactError" role="alert"></p>
             <div class="wizard-foot">
               <button class="btn btn-ghost" id="backStep1" type="button">&larr; Kembali</button>
-              <button class="btn btn-gradient" id="toStep3" type="button">Lanjut ke DP &amp; Konfirmasi &rarr;</button>
+              <button class="btn btn-gradient" id="toStep3" type="button">Lanjut ke Konfirmasi &rarr;</button>
             </div>
           </div>
 
@@ -212,7 +220,11 @@
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
               <div class="dp-card" id="guestHelp">
                 <h3>Konfirmasi via WhatsApp</h3>
-                <p>Periksa rincian, lalu kirim pesan ke admin Atlas. Tanyakan cara membayar DP dan minta kunci reservasi setelah pesanan tercatat.</p>
+                <p>Pesan sudah terisi. Buka WhatsApp, tekan <strong>Kirim</strong> ke admin Atlas di 0818-0655-5888, lalu tunggu konfirmasi jadwal.</p>
+                <details>
+                  <summary>Pratinjau pesan WhatsApp</summary>
+                  <div id="messagePreview"></div>
+                </details>
               </div>
               <div class="dp-card" id="payment" hidden>
                 <h3>Down Payment (DP)</h3>

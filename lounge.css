@@ -108,7 +108,12 @@ button:active,a:active{opacity:.8}
 .field,.wizard,.step-panel,.summary-card,.dp-card,.confirm-grid,.pick{min-width:0}
 input,select,.seg button{cursor:pointer}
 input[type=text],input[type=tel],input[type=search]{cursor:text}
-input::placeholder{color:var(--muted-2)}
+input::placeholder,textarea::placeholder{color:var(--muted-2)}
+.field textarea{display:block;width:100%;resize:vertical;font:inherit;color:inherit;background:var(--bg-2);border:1px solid var(--line-strong);border-radius:6px;padding:12px 14px}
+.field textarea:focus{outline:1px solid var(--amber)}
+#guestHelp summary{margin-top:16px;color:var(--amber);cursor:pointer;font-weight:600}
+#messagePreview{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;font-size:15px;line-height:1.55}
+#summaryCard b{overflow-wrap:anywhere;min-width:0}
 .pick.selected{background:#253021}
 .slot:disabled{opacity:1;color:var(--muted-2);background:var(--panel);border-color:var(--line)}
 .upload{flex-direction:column;align-items:flex-start}

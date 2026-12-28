@@ -28,6 +28,10 @@ const ROOMS = [
   },
 ];
 
+const switchRequest = { id: "vip-switch", name: "Nintendo Switch" };
+function selectedRoom() {
+  return state.roomId === switchRequest.id ? switchRequest : ROOMS.find(r => r.id === state.roomId);
+}
 let GAMES = [];
 function wibNow() {
   const value = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(new Date());
@@ -139,14 +143,16 @@ function roomName(id) {
 
 /* ---------- Langkah 1: jadwal ---------- */
 function syncStep1() {
-  const room = ROOMS.find(r => r.id === state.roomId);
+  const room = selectedRoom();
   document.getElementById("roomHint").textContent =
+    room === switchRequest ? "Admin akan mengonfirmasi ketersediaan Nintendo Switch di ruang pilihanmu." :
     room.id === "vip-ps5" ? "PS5 hanya di VIP 7 dan VIP 13." : "PS4 di VIP 8, 9, 10, 11, dan 12.";
   const d = parseDateKey(state.date);
   const h = hoursFor(d);
   document.getElementById("dateHint").textContent =
     `Jam operasional hari itu: ${fmtHour(h.open)}–${fmtHour(h.close)}${h.close > 24 ? " (esok hari)" : ""}.`;
   document.getElementById("durHint").textContent =
+    room === switchRequest ? "Tanyakan tarif Nintendo Switch ke admin." :
     `Paket ${state.duration} jam: ${fmtIDR(room.bundles[state.duration])}.`;
   document.getElementById("slotInfo").textContent =
     `, ${d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}`;
@@ -173,7 +179,7 @@ function renderSlots() {
     const taken = sheetTaken(state.vipRoom, state.date, s, state.duration);
     const past = isToday && s <= now.getHours();
     const disabled = taken || past || !sheetCache[state.date];
-    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? "Tersedia" : "Belum tersedia";
+    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? (s >= 24 ? "Esok hari" : "Tersedia") : "Belum tersedia";
     html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" aria-pressed="${state.start === s}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label}<br>sampai ${fmtHour(end)}</small></button>`;
   }
   grid.innerHTML = html || `<p class="hint">Tidak ada slot yang muat untuk durasi ini pada tanggal tersebut.</p>`;
@@ -194,14 +200,15 @@ function renderSlots() {
 }
 
 function updateEstimate() {
-  const room = ROOMS.find(r => r.id === state.roomId);
-  document.getElementById("estPrice").textContent = fmtIDR(room.bundles[state.duration]);
+  const room = selectedRoom();
+  document.getElementById("estPrice").textContent = room === switchRequest ? "Tanya admin" : fmtIDR(room.bundles[state.duration]);
   document.getElementById("estDetail").textContent = `${room.name}, VIP ${state.vipRoom}, ${state.duration} jam`;
 }
 
 /* ---------- Langkah 2: game & data ---------- */
 function renderGamePick() {
   const box = document.getElementById("gamePick");
+  box.closest(".field").hidden = selectedRoom() === switchRequest;
   const available = GAMES.filter(g => g.rooms.includes(state.roomId));
   // Hapus pilihan game yang tidak tersedia di ruangan ini
   [...state.games].forEach(id => {
@@ -224,32 +231,56 @@ function renderGamePick() {
 }
 
 /* ---------- Langkah 3: ringkasan ---------- */
-function renderSummary() {
-  const room = ROOMS.find(r => r.id === state.roomId);
-  const total = room.bundles[state.duration];
-  const dpAmount = Math.round(total / 2 / 1000) * 1000;
-  const games = [...state.games].map(id => GAMES.find(g => g.id === id).title);
+function prepareWhatsApp(room, games, date, time) {
+  const value = id => document.getElementById(id).value.trim() || "-";
+  const consoleName = room === switchRequest ? "NINTENDO SWITCH" : room.name.replace("VIP ", "");
   const message = [
-    "Halo Atlas, saya ingin pesan " + room.name + " (VIP " + state.vipRoom + ").",
-    state.date + " pukul " + fmtHour(state.start) + " WIB, " + state.duration + " jam.",
-    "Nama: " + document.getElementById("inpName").value.trim(),
-    "HP: " + document.getElementById("inpPhone").value.trim(),
-    "Status: " + document.getElementById("selMember").value,
-    "Game: " + (games.join(", ") || "Belum dipilih"),
-    "Mohon konfirmasi ketersediaannya."
+    "FORMAT RESERVASI ATLAS HAPPY GAMING",
+    "Nama : " + value("inpName"),
+    "Member : " + value("inpMember"),
+    "No. wa : " + value("inpPhone"),
+    "Vip Room (req room) : VIP " + state.vipRoom,
+    "(" + consoleName + ")",
+    ...(games.length ? ["Game : " + games.join(", ")] : []),
+    "Durasi / jam : " + state.duration + " jam, " + time,
+    "Tanggal : " + date,
+    "Kritik & saran : " + value("inpFeedback"),
+    "", "",
+    "Note:",
+    "- Mohon datang sebelum waktu reservasi ya kak. Batas keep booking tanpa konfirmasi 10 menit , diatas 10 menit book auto cancel.",
+    "- Datang terlambat harap konfirmasi ke admin batas waktu telat 20 menit , (khusus weekend/peak time, billing berjalan sesuai jadwal yang ditentukan.)",
+    "- Pembayaran bisa dilakukan via QRIS / langsung bayar ditempat.",
+    "- Untuk cancel book harap konfirmasi 1 jam sebelumnya dari jadwal yang ditentukan.",
+    "- Jika book sudah lunas dan ada kendala/cancel bisa re-schedule untuk lain waktu. Proses refund hanya berlaku jika ada kesalahan teknis/human error dari pihak Atlas.",
+    "",
+    "Sampai ketemu di Atlas Happy Gaming🤗🚀"
   ].join("\n");
+  document.getElementById("messagePreview").textContent = message;
   document.getElementById("guestOrder").href = "https://wa.me/6281806555888?text=" + encodeURIComponent(message);
+}
+
+function renderSummary() {
+  const room = selectedRoom();
+  const total = room.bundles?.[state.duration];
+  const dpAmount = Math.round((total || 0) / 2 / 1000) * 1000;
+  const games = [...state.games].map(id => GAMES.find(g => g.id === id).title);
+  const date = parseDateKey(addDaysKey(state.date, Math.floor(state.start / 24)))
+    .toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const end = state.start + state.duration;
+  const time = fmtHour(state.start) + " – " + fmtHour(end) + " WIB" +
+    (state.start < 24 && end >= 24 ? " (selesai esok hari)" : "");
+  if (!staffMode && !challengeSiteKey) prepareWhatsApp(room, games, date, time);
   document.getElementById("summaryCard").innerHTML = `
     <h3>Ringkasan Reservasi</h3>
     <div class="summary-row"><span>Ruangan</span><b>${room.name} · VIP ${state.vipRoom}</b></div>
-    <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(state.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
-    <div class="summary-row"><span>Jam</span><b>${fmtHour(state.start)} – ${fmtHour(state.start + state.duration)} (${state.duration} jam)</b></div>
+    <div class="summary-row"><span>Tanggal</span><b>${date}</b></div>
+    <div class="summary-row"><span>Jam</span><b>${time} (${state.duration} jam)</b></div>
     <div class="summary-row"><span>Nama</span><b>${esc(document.getElementById("inpName").value.trim())}</b></div>
     <div class="summary-row"><span>No. HP</span><b>${esc(document.getElementById("inpPhone").value.trim())}</b></div>
     <div class="summary-row"><span>Game</span><b>${games.length ? games.map(esc).join(", ") : "-"}</b></div>
     ${staffMode || challengeSiteKey ? `<div class="summary-row"><span>DP (50%)</span><b>${state.dp === "ya" ? fmtIDR(dpAmount) : "Tanpa DP"}</b></div>
     <div class="summary-row"><span>Sisa bayar di tempat</span><b>${state.dp === "ya" ? fmtIDR(total - dpAmount) : fmtIDR(total)}</b></div>` : ""}
-    <div class="summary-row total"><span>Total biaya</span><b>${fmtIDR(total)}</b></div>`;
+    <div class="summary-row total"><span>Total biaya</span><b>${total == null ? "Tanya admin" : fmtIDR(total)}</b></div>`;
   document.getElementById("dpUploadBox").style.display = state.dp === "ya" ? "" : "none";
 }
 /* ---------- Navigasi wizard ---------- */
@@ -301,7 +332,7 @@ async function submitBooking() {
   }
   const room = ROOMS.find(r => r.id === state.roomId);
   const submit = document.getElementById("submitBooking");
-  if (submit.disabled || (!staffMode && !challengeSiteKey)) return;
+  if (!room?.reservable || submit.disabled || (!staffMode && !challengeSiteKey)) return;
   const challenge = !staffMode && window.turnstile?.getResponse();
   if (!staffMode && !challenge) return alert("Selesaikan verifikasi.");
   let booking;
@@ -501,7 +532,13 @@ async function updateStaffLink() {
   document.getElementById("payment").hidden = !direct;
   const button = document.getElementById("submitBooking");
   button.hidden = !direct;
-  if (!direct) return;
+  if (!direct) {
+    document.getElementById("selRoom").add(new Option(switchRequest.name, switchRequest.id));
+    return;
+  }
+  document.getElementById("memberField").hidden = true;
+  document.getElementById("feedbackField").hidden = true;
+  document.getElementById("staffMember").hidden = false;
   document.getElementById("bookingNote").textContent = "Pilih ruang dan jam main dalam WIB. Simpan kunci setelah reservasi berhasil.";
   if (!staffMode) {
     button.disabled = true;
@@ -622,7 +659,8 @@ document.addEventListener("DOMContentLoaded", () => {
   selRoom.addEventListener("change", () => { state.roomId = selRoom.value; state.start = null; syncVipOptions(); syncStep1(); renderGamePick(); });
   const selVipRoom = document.getElementById("selVipRoom");
   const syncVipOptions = () => {
-    const nums = state.roomId === "vip-ps5" ? [7, 13] : [8, 9, 10, 11, 12];
+    const nums = state.roomId === switchRequest.id ? [7, 8, 9, 10, 11, 12, 13] :
+      state.roomId === "vip-ps5" ? [7, 13] : [8, 9, 10, 11, 12];
     if (!nums.includes(state.vipRoom)) state.vipRoom = nums[0];
     selVipRoom.innerHTML = nums.map(n => `<option value="${n}">VIP ${n}</option>`).join("");
     selVipRoom.value = state.vipRoom;
