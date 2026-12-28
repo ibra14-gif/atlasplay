@@ -1,43 +1,63 @@
-# Migrasi AtlasPlay ke Supabase
+# Supabase untuk AtlasPlay
 
-AtlasPlay memakai Supabase Auth, PostgreSQL, dan Storage. Staf yang sudah login dapat menyimpan pesanan dari beranda. Tamu membuat permintaan WhatsApp yang perlu dikonfirmasi oleh admin.
+[Kembali ke dokumentasi utama](../README.md)
 
-## Proyek atlasplay
+AtlasPlay menggunakan Auth untuk login staf, PostgreSQL untuk reservasi dan jadwal, serta Storage untuk bukti pembayaran. Pelanggan dapat mengirim permintaan tanpa akun.
 
-Proyek hapoqupmycbasmxhttke berada di Singapore. Gunakan seluruh file migrations secara berurutan untuk proyek kosong. Hanya skema public yang perlu diekspos ke Data API. Biarkan atlas dan atlas_api privat.
+## Menyiapkan proyek uji
 
-1. Di Supabase Auth, nonaktifkan pendaftaran pengguna baru. Pelanggan tidak memerlukan akun.
-2. Buat pengguna supervisor lewat Authentication > Users dan konfirmasi emailnya. Masukkan UUID akun pemilik sebagai pengganti placeholder di SQL Editor proyek.
-3. Untuk karyawan baru, buka Supervisor > Akun admin. Isi nama, email dan kata sandi minimal 12 karakter. Periksa alamat sebelum menyimpan, karena akun langsung dikonfirmasi tanpa mengirim email. Untuk akun terkonfirmasi yang sudah ada, gunakan opsi pemberian akses tanpa membuat akun baru.
+1. Buat proyek Supabase terpisah. Jalankan [migrasi SQL](migrations/) sesuai urutan nama file pada database kosong. Untuk Data API, cukup ekspos skema `public`. Biarkan `atlas` dan `atlas_api` privat.
+2. Nonaktifkan pendaftaran publik di Supabase Auth. Buat pengguna supervisor pertama melalui **Authentication → Users**, konfirmasi email, lalu gunakan UUID pengguna tersebut pada perintah berikut di SQL Editor.
 
-Fungsi create-admin memerlukan JWT pengguna yang valid dan peran supervisor aktif. Fungsi menggunakan Auth Admin API hanya di server. Trigger atlas_create_admin menangani penetapan peran admin serta pencatatan aktivitas saat akun Auth dibuat. Jalankan tests/provisioning.sql di database uji untuk memeriksa kegagalan transaksi, penetapan peran, pencabutan dan pemberian ulang akses. Jika domain berubah, sesuaikan ATLAS_ORIGIN di Supabase Edge Functions.
+   ```sql
+   insert into atlas.staff(id, role)
+   values ('GANTI_DENGAN_UUID_DARI_AUTH'::uuid, 'supervisor');
+   ```
 
-```sql
-insert into atlas.staff(id,role)
-values ('GANTI_DENGAN_UUID_DARI_AUTH'::uuid,'supervisor');
-```
+3. Di salinan lokal [project.mjs](../public/js/supabase/project.mjs), ganti `url` dan `publishableKey` dengan nilai proyek uji. Pertahankan `challengeSiteKey` kosong untuk alur WhatsApp. Jangan commit konfigurasi uji.
+4. Atur `ATLAS_ORIGIN` pada proyek uji menjadi `http://127.0.0.1:3000` tanpa garis miring akhir. Pasang Edge Functions dengan pengaturan JWT sesuai [config.toml](config.toml). Gunakan origin website yang sesuai untuk setiap lingkungan.
+5. Jalankan `npm run dev` dari direktori utama. Masuk sebagai supervisor dan buka **Akun admin** untuk membuat akun admin uji.
 
-Kredensial demo tidak berlaku. Pencabutan akses menonaktifkan peran staf, tanpa menghapus akun Auth. Gunakan hanya publishable key di browser.
+> [!WARNING]
+> Hanya URL proyek dan kunci publik yang boleh dimuat di browser. Simpan secret key, kunci `service_role`, dan secret Turnstile di sisi server. Jangan masukkan kata sandi, token reservasi, atau data pelanggan ke Git.
 
-## Operasional dan pengujian
+## Edge Functions
 
-- Jalankan tests/roles.sql hanya pada database uji baru sesudah migrasi. Uji ini menggunakan transaksi dan rollback. Uji lokal memakai PostgreSQL 18 dengan tabel tiruan untuk auth.users, auth.uid(), storage.buckets dan storage.objects. Uji layanan terkelola tetap diperlukan.
-- client.mjs menerima Supabase JS v2 yang dibuat dari Project URL dan publishable key. Uji login, pembatasan peran dan keluarnya sesi dengan dua akun berbeda. Gunakan alur undangan server untuk mengelola staf, tanpa mengirim kredensial istimewa ke browser.
-- Data awal berisi tujuh ruang VIP, enam tarif paket dan dua belas game. Pada saat migrasi, tab 28 dan 29 Desember 2026 memuat 26 jam terisi. Slot tersebut tidak menyimpan nama, nomor HP atau nilai transaksi. Perubahan spreadsheet setelah migrasi tidak disalin. Simulasi browser lama tidak diimpor.
-- Pasang Edge Function wa-request sesuai config.toml. Fungsi memeriksa origin, publishable key dan format data. Database membatasi permintaan per IP dan nomor, serta membatasi total permintaan. Akses ke atlas_wa_request hanya untuk service_role. Jalur ini tidak mengunci slot dan tidak menerima bukti pembayaran.
-- Untuk pesanan WhatsApp, cocokkan kode dan nomor di chat dengan Detail pada filter Menunggu konfirmasi. Klik Konfirmasi reservasi atau Tolak permintaan. Hanya admin aktif dapat memutuskan. Untuk Nintendo Switch, isi total sewa yang disepakati. Jadwal terkunci saat konfirmasi berhasil. Membuka chat tidak membuktikan pesan terkirim.
-- Gunakan tests/whatsapp.sql dan tests/counter.sql pada proyek uji untuk memeriksa izin dan transaksi.
-- Pembatasan atlas_check_reserve disiapkan untuk server. Fungsi publik tetap terkunci oleh syarat aktivasi dan Turnstile. Jangan menonaktifkan pemeriksaan ini.
-- Gunakan atlas_schedule untuk jam terisi per tanggal operasional WIB. Jam 24 dan 25 masih milik hari pembukaan. Pemesanan mengunci satu baris per jam per ruangan dalam transaksi. Daftar publik tidak memuat data pelanggan.
-- Fungsi reserve sudah dipasang dan menolak pesanan sampai dikonfigurasi. Di Edge Functions Secrets, isi ATLAS_ORIGIN dengan origin situs tanpa garis miring akhir dan ATLAS_TURNSTILE_SECRET dengan secret Turnstile. Isi challengeSiteKey di project.mjs dengan site key publik. Widget dimuat oleh app.js. Tetapkan ATLAS_RESERVATIONS_ENABLED menjadi true hanya untuk pengujian terkendali setelah jadwal diverifikasi. Jangan simpan secret di Git.
-- Simpan token rahasia yang dikembalikan reserve pada bukti pelanggan. Gunakan token untuk cek atau batal, bukan nomor HP atau kode tampilan. Jangan menuliskan token pada log, URL atau laporan.
-- Bukti JPG dan PNG maksimal 5 MB masuk bucket privat atlas-proofs. Uji akses dengan akun sah dan tanpa sesi. Siapkan aturan retensi dan pembersihan file unggahan yang tidak dirujuk.
-- Branch migrasi memakai SDK Supabase JS dari assets/supabase.js. Versinya dikunci dalam package-lock.json. Untuk memperbaruinya, salin kembali dist/umd/supabase.js dan LICENSE dari paket sesudah npm ci. Jalankan situs melalui HTTP. Halaman memuat ulang data setiap 30 detik selama tab aktif.
-- Saat memelihara aplikasi, uji pengelolaan akun, sinkronisasi dua perangkat, pembayaran, penolakan akses serta pemulihan saat jaringan putus. Pastikan backup dan batas penggunaan hosting sesuai kebutuhan.
+| Fungsi | Penggunaan | Kontrol akses |
+| --- | --- | --- |
+| [wa-request](functions/wa-request/index.ts) | Membuat permintaan WhatsApp tanpa mengunci slot | Memeriksa origin, kunci publik dan format data. Database membatasi frekuensi per IP, per nomor dan total permintaan. |
+| [create-admin](functions/create-admin/index.ts) | Membuat pengguna Auth dan menetapkan peran admin | Memerlukan JWT dan peran supervisor aktif. Trigger `atlas_create_admin` mencatat perubahan. |
+| [reserve](functions/reserve/index.ts) | Reservasi langsung dengan opsi unggah bukti DP | Dinonaktifkan secara bawaan. Memerlukan verifikasi Turnstile dan aktivasi eksplisit di server. |
+
+Untuk menguji jalur langsung di proyek uji, verifikasi jadwal terlebih dahulu. Isi `ATLAS_TURNSTILE_SECRET` dan `ATLAS_RESERVATIONS_ENABLED=true` di Edge Functions Secrets serta `challengeSiteKey` di konfigurasi browser. Pengaturan ini mengganti alur WhatsApp untuk tamu.
+
+## Operasional
+
+- **Akun staf** — Supervisor mengisi nama, email dan kata sandi minimal 12 karakter. Periksa alamat email karena akun baru langsung dikonfirmasi. Akun terkonfirmasi yang sudah ada dapat diberi akses kembali. Pencabutan akses menonaktifkan peran tanpa menghapus akun Auth.
+- **Antrean WhatsApp** — Klik pelanggan membuat permintaan meski pesan belum dikirim. Admin perlu mencocokkan kode dan nomor dengan chat. Konfirmasi dan penguncian slot berlangsung dalam satu transaksi. Dashboard memperbarui daftar setiap 30 detik saat tab aktif dan dialog tertutup.
+- **Jadwal** — `atlas_schedule` hanya menampilkan ruang dan jam yang terisi. Jam 24 dan 25 merujuk ke pukul 00.00 dan 01.00 pada hari berikutnya. Database menyimpan keduanya pada tanggal operasional saat tempat buka.
+- **Bukti reservasi** — Untuk pemesanan yang menghasilkan kunci rahasia, gunakan kunci tersebut untuk cek status atau pembatalan. Kode yang tampil dalam chat hanya untuk pencocokan pesanan. Hindari menaruh kunci rahasia di log, URL, atau laporan.
+- **Bukti DP** — Bucket privat `atlas-proofs` menerima JPG dan PNG maksimum 5 MB. Periksa akses staf, retensi, dan unggahan yang tidak lagi dirujuk.
+
+## Pengujian
+
+Jalankan berkas SQL pada database uji setelah seluruh migrasi selesai. Setiap skenario memakai transaksi yang dibatalkan setelah pengujian.
+
+| Berkas | Cakupan |
+| --- | --- |
+| [roles.sql](tests/roles.sql) | Batas akses dan perubahan status reservasi |
+| [counter.sql](tests/counter.sql) | Transaksi reservasi oleh staf |
+| [provisioning.sql](tests/provisioning.sql) | Pembuatan akun, pencabutan, dan pemulihan akses |
+| [whatsapp.sql](tests/whatsapp.sql) | Duplikasi, konfirmasi, penolakan, konflik jadwal, serta tarif Switch |
+
+Uji juga login dan logout dengan dua peran berbeda, sinkronisasi antarperangkat, dan pemulihan setelah koneksi terputus.
+
+## Catatan migrasi dan SDK
+
+Migrasi awal menyediakan tujuh ruang VIP, enam tarif paket, dan dua belas game. Proyek produksi di Singapore juga menerima 26 jam terisi dari spreadsheet 28–29 Desember 2026 tanpa data pelanggan atau nilai transaksi. Perubahan spreadsheet berikutnya dan simulasi browser lama tidak disalin.
+
+Versi Supabase JS dikunci di [package-lock.json](../package-lock.json). Setelah memperbarui dependensi, salin `dist/umd/supabase.js` dan lisensi dari `node_modules/@supabase/supabase-js/` ke [public/vendor/supabase](../public/vendor/supabase/). Jalankan pengujian sebelum deployment.
 
 ## Referensi
 
-- [Kunci Supabase](https://supabase.com/docs/guides/api/api-keys)
-- [Pengaturan Auth](https://supabase.com/docs/guides/auth/general-configuration)
-- [Akses Storage](https://supabase.com/docs/guides/storage/security/access-control)
-- [Validasi Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+[Kunci Supabase](https://supabase.com/docs/guides/api/api-keys) · [Pengaturan Auth](https://supabase.com/docs/guides/auth/general-configuration) · [Akses Storage](https://supabase.com/docs/guides/storage/security/access-control) · [Validasi Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)

@@ -1,4 +1,11 @@
 {
+  "name": "atlasplay",
+  "private": true,
+  "description": "Sistem reservasi ruang VIP Atlas Happy Gaming Yogyakarta",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test scripts/site.test.mjs"
+  },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0"
   }
