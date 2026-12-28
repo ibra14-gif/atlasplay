@@ -1,12 +1,11 @@
-"use strict";
+import {api,client,esc,gameNames} from "./shared.js";
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.page;
 const supervisor = page === "supervisor";
-const accountsKey = "atlasplay-admin-accounts";
-const sessionKey = "atlasplay-staff-v2";
-const demoPassword = "atlas2026";
-const accounts = () => JSON.parse(localStorage.getItem(accountsKey) || "null") ?? [{ user:"admin", pass:demoPassword }];
-const bookings = () => JSON.parse(localStorage.getItem(BOOKING_KEY) || "[]");
+let rows = [], games = [], admins = [];
+const bookings = () => rows;
+let authorized = false;
+const allowed = () => authorized;
 const money = n => "Rp" + n.toLocaleString("id-ID");
 const hour = n => String(n % 24).padStart(2,"0") + ".00";
 const day = key => new Date(key + "T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
@@ -19,19 +18,12 @@ function guarded(fn) {
   return async event => {
     try { await fn(event); }
     catch (err) {
-      console.error(err);
-      msg("Data lokal tidak dapat diproses. Periksa izin dan kapasitas penyimpanan browser.",true);
+      if (dialog?.open) dialog.close();
+      msg(page === "login" ? "Email, kata sandi, atau akses staf tidak valid." :
+        err.code === "P0002" ? "Data tidak ditemukan. Pastikan akun sudah dikonfirmasi." :
+        "Permintaan gagal. Periksa koneksi dan hak akses, lalu coba lagi.",true);
     }
   };
-}
-
-async function verifier(password,salt) {
-  const raw = new TextEncoder().encode(password);
-  const key = await crypto.subtle.importKey("raw",raw,"PBKDF2",false,["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({
-    name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:600000,hash:"SHA-256"
-  },key,256);
-  return btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 
 function login() {
@@ -45,39 +37,19 @@ function login() {
     e.preventDefault();
     const user = $("loginUser").value.trim();
     const password = $("loginPass").value;
-    const role = user === "supervisor" ? "supervisor" : "admin";
-    const account = role === "supervisor" ? {pass:demoPassword} : accounts().find(a => a.user === user);
     msg("Memeriksa akun…");
-    const ok = account && (account.salt ? await verifier(password,account.salt) === account.hash : account.pass === password);
-    if (!ok) return msg("Nama pengguna atau kata sandi salah.",true);
-    sessionStorage.setItem(sessionKey,JSON.stringify({user,role,id:account.id}));
+    const role = await api.login(user,password);
     location.replace(role + ".html");
   });
 }
 
-function logout() {
-  sessionStorage.removeItem(sessionKey);
-  sessionStorage.removeItem("atlasplay-role");
+async function logout() {
+  await api.logout();
   location.replace("login.html");
 }
-function allowed() {
-  const session = JSON.parse(sessionStorage.getItem(sessionKey) || "null");
-  if (!session || !(session.role === "supervisor" ? session.user === "supervisor" :
-    session.role === "admin" && accounts().some(a => a.user === session.user && a.id === session.id))) {
-    logout();
-    return false;
-  }
-  if (page !== session.role) {
-    location.replace(session.role + ".html");
-    return false;
-  }
-  $("user").textContent = session.user;
-  return true;
-}
-function update(key,value,text) {
-  if (!allowed() || (!supervisor && key !== BOOKING_KEY)) return;
-  localStorage.setItem(key,JSON.stringify(value));
-  refresh();
+
+async function changed(text) {
+  await refresh();
   msg(text);
 }
 function line(left,right) {
@@ -87,9 +59,9 @@ function empty(text) {
   return `<p class="blank">${text}</p>`;
 }
 function renderSettings() {
-  $("accounts").innerHTML = accounts().map(a => line(esc(a.user),
-    `<button class="remove" data-user="${esc(a.user)}">Hapus akun</button>`)).join("") || empty("Belum ada akun admin.");
-  $("games").innerHTML = readCatalog().active.map(game => line(
+  $("accounts").innerHTML = admins.map(a => line(esc(a.email),
+    `<button class="remove" data-user="${esc(a.email)}">Cabut akses</button>`)).join("") || empty("Belum ada akun admin.");
+  $("games").innerHTML = games.map(game => line(
     `<b>${esc(game.title)}</b><small>${esc(game.genre)} · ${esc(game.console)}</small>`,
     `<button class="remove" data-remove="${esc(game.id)}" aria-label="Hapus ${esc(game.title)}">Hapus</button>`
   )).join("") || empty("Katalog masih kosong. Tambahkan game pertama.");
@@ -98,41 +70,36 @@ function setupSettings() {
   $("add").onsubmit = guarded(async e => {
     e.preventDefault();
     const user = $("newUser").value.trim();
-    if (!user || !$("newPass").value.trim()) return msg("Isi nama dan kata sandi.",true);
-    const id = crypto.randomUUID();
-    const hash = await verifier($("newPass").value,id);
-    const list = accounts();
-    if (user.toLowerCase() === "supervisor" || list.some(a => a.user.toLowerCase() === user.toLowerCase()))
-      return msg("Nama pengguna sudah dipakai.",true);
-    update(accountsKey,[...list,{user,id,salt:id,hash}],"Akun admin dibuat.");
+    await api.access(user,true);
+    await changed("Akses admin diberikan.");
     $("add").reset();
   });
-  $("accounts").onclick = guarded(e => {
+  $("accounts").onclick = guarded(async e => {
     const user = e.target.dataset.user;
-    if (user && confirm("Hapus akses admin " + user + "?"))
-      update(accountsKey,accounts().filter(a => a.user !== user),"Akun admin dihapus.");
+    if (user && confirm("Cabut akses admin " + user + "?")) {
+      await api.access(user,false);
+      await changed("Akses admin dicabut.");
+    }
   });
-  $("addGame").onsubmit = guarded(e => {
+  $("addGame").onsubmit = guarded(async e => {
     e.preventDefault();
     const title = $("title").value.trim().replace(/\s+/g," ");
-    const catalog = readCatalog();
-    if (!title || catalog.active.some(g => g.title.toLowerCase() === title.toLowerCase()))
+    if (!title || games.some(g => g.title.toLowerCase() === title.toLowerCase()))
       return msg("Isi judul baru yang belum ada di katalog.",true);
     const consoles = $("consoleChoice").value;
     const game = {
       id:crypto.randomUUID(),title,genre:$("genre").value,console:consoles,
       rooms:consoles.split(", ").map(c => "vip-" + c.toLowerCase()),img:$("cover").value.trim()
     };
-    update(CATALOG_KEY,{added:[game,...catalog.added],removed:catalog.removed},title + " ditambahkan.");
+    await api.addGame(game);
+    await changed(title + " ditambahkan.");
     $("addGame").reset();
   });
-  $("games").onclick = guarded(e => {
-    const catalog = readCatalog();
-    const game = catalog.active.find(g => g.id === e.target.dataset.remove);
+  $("games").onclick = guarded(async e => {
+    const game = games.find(g => g.id === e.target.dataset.remove);
     if (!game || !confirm("Hapus " + game.title + " dari katalog dan pilihan reservasi baru?")) return;
-    const added = catalog.added.filter(g => g.id !== game.id);
-    if (defaults.some(g => g.id === game.id)) catalog.removed.push(game.id);
-    update(CATALOG_KEY,{added,removed:catalog.removed},game.title + " dihapus dari katalog.");
+    await api.removeGame(game.id);
+    await changed(game.title + " dihapus dari katalog.");
   });
   $("export").onclick = guarded(exportReport);
   $("period").onchange = guarded(refresh);
@@ -236,43 +203,53 @@ function details(b) {
     ["DP",b.dp ? b.dpStatus : "Tanpa DP"]
   ];
   if (b.dp && b.total) lines.push(["Nominal DP",money(Math.round(b.total/2000)*1000)]);
-  if (b.dpFile) lines.push(["Nama file",b.dpFile]);
   if (b.cancelBy) lines.push(["Pengajuan pembatalan",b.cancelBy]);
   if (b.lastAction) lines.push(["Terakhir",b.lastAction]);
   $("detailTitle").textContent = b.code;
   $("detail").innerHTML = lines.map(([k,v]) => line(k,esc(v))).join("") +
-    (b.dp ? "<p>Simulasi DP hanya menyimpan nama file. Periksa pembayaran secara terpisah.</p>" : "") +
+    (b.dpFile ? '<button class="btn btn-ghost" data-proof="yes">Lihat bukti DP</button>' : "") +
     '<div class="operations">' + Object.entries(actions(b)).map(([key,label],i) =>
       `<button class="btn ${i ? "btn-ghost" : "btn-gradient"}" data-action="${key}">${label}</button>`
     ).join("") + "</div>";
   if (!dialog.open) dialog.showModal();
 }
-function operate(e) {
-  const key = e.target.dataset.action;
-  if (!key || !allowed()) return;
-  const all = bookings();
-  const b = all.find(item => item.code === selected);
-  const label = b && actions(b)[key];
-  if (!label) return details(b);
-  if (!confirm(label + " untuk " + b.code + "?")) return;
-  switch (key) {
-    case "verify": b.dpStatus = "Terverifikasi"; break;
-    case "reject": b.dpStatus = "Ditolak"; break;
-    case "start": b.status = "Berlangsung"; break;
-    case "finish": b.status = "Selesai"; break;
-    case "release": b.status = "Dilepas"; break;
-    case "cancel": requestCancellation(b,$("user").textContent); break;
-    case "approve": b.status = "Dibatalkan"; delete b.cancelBy; break;
-    case "deny": delete b.cancelBy; break;
-    default: return;
+async function operate(e) {
+  const b = rows.find(item => item.code === selected);
+  if (!b || !allowed()) return;
+  if (e.target.dataset.proof) {
+    const blob = await api.proof(b.dpFile);
+    if (!dialog.open || b.code !== selected) return;
+    const img = new Image();
+    img.alt = "Bukti pembayaran DP";
+    img.style.width = "100%";
+    img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(blob);
+    e.target.replaceWith(img);
+    return;
   }
-  b.lastAction = label + " · " + $("user").textContent;
+  const key = e.target.dataset.action;
+  if (!key || !Object.hasOwn(actions(b),key)) return;
+  if (!confirm(actions(b)[key] + " untuk " + b.code + "?")) return;
+  await api.action(b.code,key);
   dialog.close();
-  update(BOOKING_KEY,all,b.code + " diperbarui.");
+  await changed(b.code + " diperbarui.");
 }
-function refresh() {
-  if (!allowed()) return;
-  const list = bookings();
+let version = 0;
+async function refresh() {
+  const request = ++version;
+  const {data:{session}} = await client.auth.getSession();
+  const role = session && await api.role();
+  if (request !== version) return;
+  authorized = role === page;
+  if (!authorized) {
+    document.querySelector(".desk").hidden = true;
+    return location.replace((role || "login") + ".html");
+  }
+  $("user").textContent = session.user.email;
+  const data = await Promise.all([api.bookings(),...(supervisor ? [api.catalog(),api.admins()] : [])]);
+  if (request !== version) return;
+  [rows,games = [],admins = []] = data;
+  const list = rows;
   metrics(range(list.filter(b => !isExample(b))));
   if (supervisor) {
     renderSettings();
@@ -284,22 +261,22 @@ function refresh() {
 }
 function init() {
   if (page === "login") return login();
-  $("logout").onclick = logout;
-  if (!allowed()) return;
+  $("logout").onclick = guarded(logout);
+  msg("Memuat data…");
   if (supervisor) setupSettings();
   for (const id of ["query","date","filter"]) $(id).oninput = guarded(renderList);
   $("reset").onclick = guarded(() => {
     for (const id of ["query","date","filter"]) $(id).value = "";
     if (supervisor) $("period").value = "all";
-    refresh();
+    return refresh();
   });
   document.querySelector(".desk").onclick = guarded(e => {
     const button = e.target.closest("[data-code]");
     if (button && allowed()) details(bookings().find(b => b.code === button.dataset.code));
   });
   $("detail").onclick = guarded(operate);
-  window.addEventListener("storage",guarded(refresh));
-  window.addEventListener("pageshow",guarded(refresh));
-  refresh();
+  window.addEventListener("pageshow",guarded(e => e.persisted && refresh()));
+  setInterval(guarded(() => !document.hidden && !dialog.open && refresh()),30000);
+  return refresh().then(() => msg(""));
 }
 guarded(init)();

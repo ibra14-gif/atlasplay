@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="lounge.css">
   <link rel="stylesheet" href="staff.css">
-  <script src="shared.js" defer></script>
-  <script src="staff.js" defer></script>
+  <script src="assets/supabase.js" defer></script>
+  <script type="module" src="staff.js"></script>
 </head>
 <body data-page="supervisor">
 <header class="topbar">
@@ -29,7 +29,7 @@
   <div class="heading">
     <div>
       <h1>Laporan <em>VIP.</em></h1>
-      <p>Simulasi di browser ini. Data contoh tidak masuk laporan.</p>
+      <p>Data reservasi AtlasPlay · Waktu Indonesia Barat</p>
     </div>
     <button class="btn btn-gradient" id="export">Unduh laporan CSV</button>
   </div>
@@ -75,7 +75,7 @@
   </section>
   <section class="block">
     <h2 id="catalog">Katalog game</h2>
-    <p>Perubahan langsung tampil di katalog dan formulir reservasi browser ini. Riwayat lama tetap menyimpan judul game.</p>
+    <p>Perubahan berlaku untuk semua perangkat. Riwayat lama tetap menyimpan judul game.</p>
     <form id="addGame" class="filters">
       <label>Judul game<input id="title" required maxlength="90" placeholder="Nama lengkap game"></label>
       <label>Genre<select id="genre">
@@ -92,11 +92,10 @@
   </section>
   <section class="block">
     <h2 id="team">Akun admin</h2>
-    <p>Gunakan kata sandi khusus simulasi. Perubahan hanya berlaku di browser ini.</p>
+    <p>Masukkan email pengguna yang telah dikonfirmasi di Supabase Auth. Mencabut akses tidak menghapus akun Auth.</p>
     <form id="add" class="filters">
-      <label>Nama pengguna<input id="newUser" required maxlength="32" autocomplete="off"></label>
-      <label>Kata sandi baru<input id="newPass" type="password" minlength="8" required autocomplete="new-password" placeholder="Minimal 8 karakter"></label>
-      <button class="btn btn-gradient">Buat akun admin</button>
+      <label>Email admin<input id="newUser" type="email" required autocomplete="off"></label>
+      <button class="btn btn-gradient">Beri akses admin</button>
     </form>
     <div id="accounts"></div>
   </section>

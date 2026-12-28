@@ -1,0 +1,6 @@
+supabase/migrations/
+supabase/tests/
+supabase/functions/
+supabase/README.md
+supabase/config.toml
+.env*

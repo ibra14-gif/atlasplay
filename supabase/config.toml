@@ -1,0 +1,8 @@
+project_id = "atlasplay"
+
+[auth]
+enable_signup = false
+
+[functions.reserve]
+# Guests do not need a staff session. The handler checks the reservation challenge.
+verify_jwt = false

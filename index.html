@@ -85,7 +85,6 @@
           <span><i class="legend-dot now"></i> Jam sekarang</span>
         </div>
         <div class="vip-live-grid" id="vipRoomGrid"></div>
-        <div id="localToday" hidden></div>
       </section>
 
       <!-- RUANGAN -->
@@ -126,7 +125,7 @@
       <section class="section" id="reservasi">
         <div class="section-head">
           <h2>Reservasi VIP</h2>
-          <p class="section-sub">Simulasi reservasi ini hanya tersimpan di browser kamu. Untuk memesan, <a href="https://wa.me/6281806555888">hubungi admin Atlas</a>.</p>
+          <p class="section-sub" id="bookingNote">Jadwal uji coba. Untuk pemesanan resmi, <a href="https://wa.me/6281806555888">hubungi admin Atlas</a>.</p>
         </div>
 
         <div class="wizard" id="wizard">
@@ -213,7 +212,7 @@
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
               <div class="dp-card">
                 <h3>Down Payment (DP)</h3>
-                <p>Simulasi DP. Gunakan file contoh saja. Bukti dan pembayaran tidak dikirim ke Atlas.</p>
+                <p>Bukti DP diperiksa oleh staf Atlas. Selama uji coba, gunakan gambar contoh.</p>
                 <div class="seg" id="dpSeg">
                   <button type="button" data-dp="ya" class="active">Saya bayar DP</button>
                   <button type="button" data-dp="tidak">Tanpa DP</button>
@@ -231,7 +230,8 @@
             </div>
             <div class="wizard-foot">
               <button class="btn btn-ghost" id="backStep2" type="button">&larr; Kembali</button>
-              <button class="btn btn-gradient" id="submitBooking" type="button">Simpan Reservasi</button>
+              <div id="challenge"></div>
+              <button class="btn btn-gradient" id="submitBooking" type="button" disabled>Simpan Reservasi</button>
             </div>
           </div>
 
@@ -240,7 +240,7 @@
             <div class="done-card">
               <div class="done-icon">&#10003;</div>
               <h3>Reservasi Berhasil Disimpan</h3>
-              <p>Gunakan kode ini untuk mengecek simulasi di browser yang sama.</p>
+              <p>Simpan kunci rahasia pada bukti ini untuk mengecek atau membatalkan pesanan.</p>
               <div class="code-big" id="doneCode">AT-000000</div>
               <div id="doneDetail"></div>
               <div class="done-actions">
@@ -274,10 +274,10 @@
       <section class="section" id="reservasiku">
         <div class="section-head center">
           <h2>Cek reservasiku</h2>
-          <label for="lookupInput" class="section-sub">Kode reservasi atau nomor HP yang tersimpan di browser ini</label>
+          <label for="lookupInput" class="section-sub">Kunci rahasia pada bukti reservasi</label>
         </div>
         <div class="lookup">
-          <input type="text" id="lookupInput" placeholder="Contoh: AT-482913 atau 0812xxxx" aria-label="Kode reservasi atau nomor HP">
+          <input type="password" id="lookupInput" placeholder="Tempel kunci reservasi" autocomplete="off">
           <button class="btn btn-gradient" id="lookupBtn" type="button">Cek Status</button>
         </div>
         <div id="lookupResult"></div>
@@ -325,7 +325,7 @@
   <a href="#reservasiku">Status</a>
 </nav>
 
-<script src="shared.js"></script>
-<script src="app.js"></script>
+<script src="assets/supabase.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

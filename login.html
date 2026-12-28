@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="lounge.css">
   <link rel="stylesheet" href="staff.css">
-  <script src="shared.js" defer></script>
-  <script src="staff.js" defer></script>
+  <script src="assets/supabase.js" defer></script>
+  <script type="module" src="staff.js"></script>
 </head>
 <body data-page="login">
 <header class="topbar">
@@ -28,8 +28,8 @@
     <h1>Masuk <em>staf.</em></h1>
     <p>Gunakan akun admin atau supervisor Atlas.</p>
     <form id="loginForm">
-      <label for="loginUser">Nama pengguna</label>
-      <input id="loginUser" autocomplete="username" required>
+      <label for="loginUser">Email staf</label>
+      <input id="loginUser" type="email" autocomplete="username" required>
       <label for="loginPass">Kata sandi</label>
       <div class="secret">
         <input type="password" id="loginPass" autocomplete="current-password" required>
@@ -39,7 +39,7 @@
       <button class="btn btn-gradient" type="submit">Masuk</button>
     </form>
     <p class="guest">Mau main? <a href="index.html#reservasi">Reservasi tanpa login</a></p>
-    <p class="local">Mode simulasi. Akun dan reservasi hanya berlaku di browser ini. Gunakan data contoh.</p>
+    <p class="local">Masuk dengan email yang sudah diberi akses oleh pengelola Atlas.</p>
   </section>
 </main>
 <noscript>Aktifkan JavaScript untuk membuka halaman staf.</noscript>

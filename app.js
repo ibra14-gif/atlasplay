@@ -1,15 +1,5 @@
-/* AtlasPlay, logika sisi customer
-   Mengikuti SKPL AtlasPlay (FR-001 s.d. FR-015):
-   - Ketersediaan VIP real-time + validasi jadwal (FR-004, FR-007)
-   - Reservasi online 3 langkah + kode unik (FR-005, FR-009)
-   - Pilihan game tervalidasi per ruangan (FR-003, FR-006)
-   - DP via barcode + verifikasi admin (FR-011, FR-014)
-   - Pembatalan maks. 60 mnt sebelum mulai (FR-010)
-   - Pelepasan otomatis reservasi ber-DP 15 mnt setelah jam mulai (FR-012)
-   Data tersimpan di localStorage (simulasi database untuk portofolio).
-*/
-
-"use strict";
+import {api,client,esc,gameNames} from "./shared.js";
+import {challengeSiteKey} from "./supabase/project.mjs";
 
 /* ---------- Data master (dari SKPL Tabel 4.2.1.1 & pricelist IG Atlas) ---------- */
 const ROOM_IMG = "assets/ruangan-vip-atlas.svg"; // foto ruangan asli Atlas Happy Gaming via Google Maps
@@ -37,11 +27,11 @@ const ROOMS = [
   },
 ];
 
-let GAMES = readCatalog().active;
-
-/* Jam operasional mengikuti spreadsheet reservasi karyawan
-   ("ATLAS- RESERVASI ONLINE"): setiap hari 09.00-02.00 (esok hari),
-   17 slot per jam untuk VIP 7-13. */
+let GAMES = [];
+function wibNow() {
+  const value = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(new Date());
+  return new Date(value.replace(" ","T"));
+}
 function hoursFor(date) {
   return { open: 9, close: 26 };
 }
@@ -57,49 +47,10 @@ function parseDateKey(k) {
   const [y, m, d] = k.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-function todayKey() { return dateKey(new Date()); }
+function todayKey() { return dateKey(wibNow()); }
 function addDaysKey(k, n) {
   const d = parseDateKey(k); d.setDate(d.getDate() + n);
   return dateKey(d);
-}
-
-/* ---------- Penyimpanan (simulasi database) ---------- */
-const LS_KEY = BOOKING_KEY;
-const LS_SEED = "atlasplay_seeded_v1";
-
-function loadBookings() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); }
-  catch { return []; }
-}
-function saveBookings(list) { localStorage.setItem(LS_KEY, JSON.stringify(list)); }
-
-function seedBookings() {
-  if (localStorage.getItem(LS_SEED) || localStorage.getItem(LS_KEY)) return;
-  const t = todayKey();
-  const seed = [
-    { code: "CONTOH-1", name: "Contoh", phone: "", member: "Member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 18, duration: 2, games: ["fc25"], dp: true, dpStatus: "Terverifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
-    { code: "CONTOH-2", name: "Contoh", phone: "", member: "Non-member", roomId: "vip-ps5", date: addDaysKey(t, 1), start: 20, duration: 2, games: ["spiderman2"], dp: false, dpStatus: "-", status: "Terkonfirmasi", createdAt: Date.now() },
-    { code: "CONTOH-3", name: "Contoh", phone: "", member: "Member", roomId: "vip-ps4", date: addDaysKey(t, 2), start: 19, duration: 3, games: ["fc25", "tekken8"], dp: true, dpStatus: "Menunggu Verifikasi", status: "Terkonfirmasi", createdAt: Date.now() },
-  ];
-  saveBookings(seed);
-  localStorage.setItem(LS_SEED, "1");
-}
-
-function overlaps(aStart, aDur, bStart, bDur) {
-  return aStart < bStart + bDur && bStart < aStart + aDur;
-}
-function holdsRoom(b) {
-  return !b.code.startsWith("CONTOH-") && ["Terkonfirmasi","Berlangsung"].includes(b.status);
-}
-function isSlotTaken(roomId, date, start, dur) {
-  return loadBookings().some(b => holdsRoom(b) && b.roomId === roomId && b.vipRoom === state.vipRoom &&
-    b.date === date && overlaps(start, dur, b.start, b.duration));
-}
-function genCode() {
-  const used = new Set(loadBookings().map(b => b.code));
-  let code;
-  do { code = "AT-" + String(Math.floor(100000 + Math.random() * 900000)); } while (used.has(code));
-  return code;
 }
 
 /* ---------- State wizard ---------- */
@@ -118,8 +69,6 @@ const state = {
 function renderRooms() {
   const grid = document.getElementById("roomGrid");
   grid.innerHTML = ROOMS.map(r => {
-    // Angka ketersediaan hanya dari spreadsheet karyawan; tanpa data sheet
-    // (tab belum dibuat / belum termuat) tidak ada klaim slot kosong.
     const av = r.reservable && liveSheet ? sheetFreeSlotsToday(r.id) : null;
     const status = !r.reservable ? "Datang langsung" : av
       ? (av.free ? `${av.free} slot tersisa hari ini` : "Slot hari ini habis")
@@ -210,23 +159,20 @@ function syncStep1() {
 function renderSlots() {
   const grid = document.getElementById("slotGrid");
   const h = hoursFor(parseDateKey(state.date));
-  const now = new Date();
+  const now = wibNow();
   const isToday = state.date === todayKey();
-  if (state.start !== null && (isSlotTaken(state.roomId,state.date,state.start,state.duration) ||
-      sheetTaken(state.vipRoom,state.date,state.start,state.duration) || state.start + state.duration > h.close)) {
+  if (state.start !== null && (sheetTaken(state.vipRoom,state.date,state.start,state.duration) ||
+      state.start + state.duration > h.close)) {
     state.start = null;
-    if (document.querySelector('[data-panel="2"].active, [data-panel="3"].active')) {
-      goStep(1);
-      document.getElementById("slotHint").textContent = "Jam sudah terisi. Pilih jam lain.";
-    }
+    if (document.querySelector('[data-panel="2"].active, [data-panel="3"].active')) goStep(1);
   }
   let html = "";
   for (let s = h.open; s + state.duration <= h.close; s++) {
     const end = s + state.duration;
-    const taken = isSlotTaken(state.roomId, state.date, s, state.duration) || sheetTaken(state.vipRoom, state.date, s, state.duration);
+    const taken = sheetTaken(state.vipRoom, state.date, s, state.duration);
     const past = isToday && s <= now.getHours();
-    const disabled = taken || past;
-    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? "Tersedia" : "Simulasi";
+    const disabled = taken || past || !sheetCache[state.date];
+    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? "Tersedia" : "Belum tersedia";
     html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" aria-pressed="${state.start === s}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label}<br>sampai ${fmtHour(end)}</small></button>`;
   }
   grid.innerHTML = html || `<p class="hint">Tidak ada slot yang muat untuk durasi ini pada tanggal tersebut.</p>`;
@@ -333,7 +279,7 @@ function validStep2() {
 }
 
 /* ---------- Simpan reservasi ---------- */
-function submitBooking() {
+async function submitBooking() {
   if (state.start === null) { goStep(1); validStep1(); return; }
   if (state.dp === "ya" && !state.dpFileName) {
     alert("Unggah bukti pembayaran DP terlebih dahulu, atau pilih opsi Tanpa DP.");
@@ -343,40 +289,33 @@ function submitBooking() {
     alert("Centang persetujuan aturan reservasi terlebih dahulu.");
     return;
   }
-  if (isSlotTaken(state.roomId, state.date, state.start, state.duration) || sheetTaken(state.vipRoom, state.date, state.start, state.duration)) {
-    alert("Maaf, slot ini baru saja dipesan orang lain. Silakan pilih jam lain.");
-    syncStep1(); goStep(1);
-    return;
-  }
   const room = ROOMS.find(r => r.id === state.roomId);
-  const booking = {
-    code: genCode(),
-    name: document.getElementById("inpName").value.trim(),
-    phone: document.getElementById("inpPhone").value.trim(),
-    member: document.getElementById("selMember").value,
-    roomId: state.roomId, vipRoom: state.vipRoom,
-    date: state.date,
-    start: state.start,
-    duration: state.duration,
-    games: [...state.games],
-    gameTitles: [...state.games].map(id => GAMES.find(g => g.id === id).title),
-    dp: state.dp === "ya",
-    dpStatus: state.dp === "ya" ? "Menunggu Verifikasi" : "-",
-    dpFile: state.dpFileName,
-    total: room.bundles[state.duration],
-    status: "Terkonfirmasi",
-    createdAt: Date.now(),
-  };
-  const list = loadBookings();
-  list.push(booking);
-  saveBookings(list);
-  renderRooms();
-  renderLive();
+  const submit = document.getElementById("submitBooking");
+  const challenge = window.turnstile?.getResponse();
+  if (!challenge) return alert("Selesaikan pemeriksaan sebelum menyimpan.");
+  let booking;
+  submit.disabled = true;
+  try {
+    booking = await api.reserve({
+      name: document.getElementById("inpName").value.trim(),
+      phone: document.getElementById("inpPhone").value.replace(/[()\s-]/g,""),
+      member: document.getElementById("selMember").value,
+      vipRoom:state.vipRoom, date:state.date, start:state.start,
+      duration:state.duration, games:[...state.games], dp:state.dp === "ya"
+    },document.getElementById("dpFile").files[0],challenge);
+  } catch (e) {
+    alert(e.context?.status === 409 ? "Jam ini sudah diambil. Pilih jam lain." : "Reservasi belum dapat dikonfirmasi. Periksa ke admin sebelum mencoba kembali.");
+    await refreshData();
+    return;
+  } finally {
+    window.turnstile.reset();
+  }
+  document.getElementById("lookupInput").value = booking.token;
   document.getElementById("doneCode").textContent = booking.code;
   const dpAmount = booking.dp ? Math.round(booking.total / 2 / 1000) * 1000 : 0;
   document.getElementById("doneDetail").innerHTML = `
     <div class="summary-card receipt" style="text-align:left;max-width:520px;margin:0 auto">
-      <div class="receipt-head"><b>ATLAS HAPPY GAMING</b><span>Simulasi reservasi VIP</span></div>
+      <div class="receipt-head"><b>ATLAS HAPPY GAMING</b><span>Reservasi VIP</span></div>
       <div class="summary-row"><span>Kode reservasi</span><b>${booking.code}</b></div>
       <div class="summary-row"><span>Nama</span><b>${esc(booking.name)}</b></div>
       <div class="summary-row"><span>No. HP</span><b>${esc(booking.phone)}</b></div>
@@ -390,7 +329,7 @@ function submitBooking() {
       <div class="summary-row"><span>Sisa bayar di tempat</span><b>${fmtIDR(booking.total - dpAmount)}</b></div>
       <div class="summary-row"><span>Status DP</span><b>${booking.dpStatus}</b></div>
       <div class="summary-row"><span>Status reservasi</span><b>${booking.status}</b></div>
-      <p class="receipt-note">Simulasi ini hanya tersimpan di browser dan tidak berlaku untuk check-in. Untuk memesan, hubungi admin Atlas di 0818-0655-5888.</p>
+      <p class="receipt-note">Kunci rahasia untuk cek dan batal. Jangan bagikan kepada orang lain.<br><b>${esc(booking.token)}</b></p>
     </div>`;
   document.querySelectorAll("#steps li").forEach(li => li.classList.add("done"));
   document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("active"));
@@ -399,23 +338,19 @@ function submitBooking() {
 }
 
 /* ---------- Cek status / batal ---------- */
-function lookup() {
+async function lookup() {
   const q = document.getElementById("lookupInput").value.trim();
   const box = document.getElementById("lookupResult");
-  if (!q) { box.innerHTML = `<p class="empty-note">Masukkan kode reservasi atau nomor HP.</p>`; return; }
-  const normPhone = q.replace(/\D/g, "");
-  const found = loadBookings().filter(b =>
-    b.code.toLowerCase() === q.toLowerCase() ||
-    (/^\+?[\d\s-]+$/.test(q) && normPhone.length >= 8 && b.phone.replace(/\D/g, "").endsWith(normPhone.slice(-8))));
-  if (!found.length) {
-    box.innerHTML = `<p class="empty-note">Reservasi tidak ditemukan. Periksa kembali kode atau nomor HP-mu.</p>`;
-    return;
-  }
+  if (!/^[0-9a-f-]{36}$/i.test(q)) { box.textContent = "Masukkan kunci rahasia dari bukti reservasi."; return; }
+  box.textContent = "Mencari reservasi…";
+  let found;
+  try { found = [await api.lookup(q)]; }
+  catch { box.textContent = "Reservasi tidak ditemukan atau koneksi terputus."; return; }
   box.innerHTML = found.map(b => {
     const room = ROOMS.find(r => r.id === b.roomId);
     const startDate = parseDateKey(b.date);
     startDate.setHours(b.start, 0, 0, 0);
-    const canCancel = !b.cancelBy && b.status === "Terkonfirmasi" && (startDate - Date.now()) > 60 * 60 * 1000;
+    const canCancel = !b.cancelBy && b.status === "Terkonfirmasi" && (startDate - wibNow()) > 60 * 60 * 1000;
     return `<article class="result-card" style="margin-bottom:14px">
       <h3>${esc(b.name)} <span class="code">${esc(b.code)}</span></h3>
       <span class="status-pill status-${esc(b.status)}">${esc(b.status)}</span>
@@ -431,181 +366,36 @@ function lookup() {
     </article>`;
   }).join("");
   box.querySelectorAll("[data-cancel]").forEach(btn =>
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       if (!confirm("Batalkan reservasi " + btn.dataset.cancel + "?")) return;
-      const list = loadBookings();
-      const b = list.find(x => x.code === btn.dataset.cancel);
-      if (b) { requestCancellation(b, "Pelanggan"); saveBookings(list); renderSlots(); }
-      renderRooms();
-      renderLive();
+      try { await api.cancel(q); }
+      catch { box.textContent = "Pembatalan gagal. Cek ulang status atau hubungi admin."; return; }
+      await refreshData();
       lookup();
     }));
 }
 
-/* ---------- Badge jam buka ---------- */
-function updateHoursBadge() {
-  const now = new Date();
-  const h = hoursFor(now);
-  const hour = now.getHours() + now.getMinutes() / 60;
-  const open = h.close > 24 ? (hour >= h.open || hour < h.close - 24) : (hour >= h.open && hour < h.close);
-  const badge = document.getElementById("hoursBadge");
-  if (!badge) return;
-  badge.textContent = open
-    ? `Buka sekarang, s.d. ${fmtHour(h.close)}${h.close > 24 ? " (esok)" : ""}`
-    : `Tutup, buka ${fmtHour(h.open)}`;
-  badge.classList.toggle("closed", !open);
-}
-
-
-/* ---------- Data live spreadsheet reservasi Atlas ---------- */
-const SHEET_ID = "160dVC-nxSzZU6m-SwUZdFSP8IguRb6QP76S5xN8zgbw";
-let liveSheet = null; // {rooms:7, occupied:[{room,hour}], fetchedAt}
-const sheetCache = {}; // dateKey -> occupied[] | null
-const sheetState = {}; // dateKey -> "ok" | "missing" (tab belum dibuat) | "error"
-let liveSheetDate = null; // tanggal yang sedang ditampilkan peta ketersediaan
-
-function sheetNameFor(d) {
-  const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
-  return hari + " " + d.getDate() + "/" + (d.getMonth() + 1);
-}
-function parseCSV(text) {
-  const rows = []; let row = [], cell = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) { if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-    else if (c === '"') q = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
-    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
-    else if (c !== "\r") cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-function sheetTitleFor(d) {
-  const hari = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"][d.getDay()];
-  const bulan = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"][d.getMonth()];
-  return hari + ", " + d.getDate() + " " + bulan + " " + d.getFullYear();
-}
+let liveSheet = null;
+const sheetCache = {};
+const sheetState = {};
+let liveSheetDate = null;
 async function fetchSheetFor(d) {
   const key = dateKey(d);
-  if (key in sheetCache) return sheetCache[key];
   try {
-    // Karyawan kadang menyalin tab hari sebelumnya untuk tanggal baru tetapi
-    // belum mengganti nama tabnya (terjadi 23 Des 2026: tab "Salinan dari
-    // SELASA 22/12" yang judul di dalamnya sudah "RABU, 23 DESEMBER 2026").
-    // Tab salinan seperti itu ikut dicoba, tetapi hanya diterima bila judul
-    // tanggal di dalamnya persis tanggal yang diminta, karena nama tabnya
-    // sendiri tidak menunjukkan tanggal tujuan.
-    const prev = new Date(d); prev.setDate(prev.getDate() - 1);
-    const prev2 = new Date(d); prev2.setDate(prev2.getDate() - 2);
-    const candidates = [
-      { name: sheetNameFor(d), exactTitleOnly: false },
-      { name: "Salinan dari " + sheetNameFor(prev), exactTitleOnly: true },
-      { name: "Copy of " + sheetNameFor(prev), exactTitleOnly: true },
-      { name: "Salinan dari Salinan dari " + sheetNameFor(prev2), exactTitleOnly: true },
-    ];
-    // Google mengembalikan sheet pertama bila tab tanggal yang diminta belum
-    // dibuat karyawan. Validasi judul tanggal (mis. "RABU, 16 DESEMBER 2026",
-    // di baris awal tab) agar data hari lain tidak pernah tampil sebagai
-    // jadwal tanggal ini.
-    const expectedTitle = sheetTitleFor(d);
-    // Karyawan kadang menyalin tab hari sebelumnya dan lupa mengganti judul
-    // tanggal di dalam tab (terjadi pada tab SABTU 19/12, judulnya masih
-    // KAMIS 17/12). Untuk tab yang namanya sudah benar, judul basi beberapa
-    // hari sebelumnya tetap diterima agar tab yang sebenarnya ada terbaca;
-    // tab fallback gviz (tab pertama, judulnya jauh lebih lama) tetap
-    // ditolak sebagai "missing".
-    const bulanIdx = { JANUARI:0, FEBRUARI:1, MARET:2, APRIL:3, MEI:4, JUNI:5,
-      JULI:6, AGUSTUS:7, SEPTEMBER:8, OKTOBER:9, NOVEMBER:10, DESEMBER:11 };
-    let rows = null;
-    let sawResponse = false;
-    for (const cand of candidates) {
-      const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
-        "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(cand.name) + "&_=" + Date.now();
-      const res = await fetch(url, {signal: AbortSignal.timeout(12000)});
-      if (!res.ok) continue;
-      sawResponse = true;
-      const candRows = parseCSV(await res.text());
-      const titleFound = candRows.slice(0, 8).some(r =>
-        r.some(c => {
-          const t = (c || "").trim().toUpperCase();
-          // Judul tidak selalu di awal sel: gviz menggabungkan baris atas tab
-          // ke baris header CSV, mis. tab SELASA 29/12 terbaca
-          // "SELASA SENIN, 28 DESEMBER 2026" (28 Des 2026), jadi tanggal
-          // dicari di mana pun di dalam sel, bukan hanya di awal.
-          if (t.includes(expectedTitle)) return true;
-          if (cand.exactTitleOnly) return false;
-          const m = t.match(/(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
-          if (!m || !(m[2] in bulanIdx)) return false;
-          const titleDate = new Date(Number(m[3]), bulanIdx[m[2]], Number(m[1]));
-          const reqDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-          const diffDays = Math.round((reqDate - titleDate) / 86400000);
-          return diffDays > 0 && diffDays <= 7;
-        }));
-      if (titleFound) { rows = candRows; break; }
-    }
-    if (!rows) {
-      sheetCache[key] = null;
-      sheetState[key] = sawResponse ? "missing" : "error";
-      return null;
-    }
-    // Format tab karyawan (terverifikasi 16 Des 2026 pada tab SELASA 15/12):
-    // judul tanggal di baris 5; blok pertama berheader "Jam Mulai" untuk
-    // VIP 7, 8, 9; blok kedua untuk VIP 10, 11, 12, 13; 17 slot 09:00-01:00
-    // di bawah tiap header. Posisi kolom Status/Nama dibaca dari headernya
-    // sendiri (blok VIP 10 tidak punya kolom Status), jadi parser mengikuti
-    // format sheet, bukan nomor baris/kolom tetap.
-    const occupied = [];
-    const headerRows = [];
-    rows.forEach((r, ri) => {
-      const cols = [];
-      r.forEach((c, ci) => { if ((c || "").trim() === "Jam Mulai") cols.push(ci); });
-      if (cols.length) headerRows.push({ ri, cols });
-    });
-    headerRows.slice(0, 2).forEach((header, block) => {
-      const firstRoom = block === 0 ? 7 : 10;
-      header.cols.forEach((col, bi) => {
-        const room = firstRoom + bi;
-        if (room > 13) return;
-        // Kolom Status/Nama milik blok ini: cari di antara kolom Jam Mulai
-        // ini dan kolom Jam Mulai berikutnya pada baris header yang sama.
-        const nextCol = header.cols[bi + 1] ?? rows[header.ri].length;
-        let statusCol = -1, nameCol = -1;
-        for (let ci = col; ci < nextCol; ci++) {
-          const h = (rows[header.ri][ci] || "").trim();
-          if (h === "Status") statusCol = ci;
-          if (h === "Nama") nameCol = ci;
-        }
-        for (let ri = header.ri + 1; ri < rows.length; ri++) {
-          const r = rows[ri];
-          const t = (r[col] || "").trim();
-          const m = t.match(/^(\d{1,2}):00$/);
-          if (!m) break; // slot habis, blok selesai
-          const status = statusCol >= 0 ? (r[statusCol] || "").trim() : "";
-          const name = nameCol >= 0 ? (r[nameCol] || "").trim() : "";
-          // Terisi bila ada nama pelanggan atau status (Selesai/Bermain/dll),
-          // kecuali pembatalan eksplisit. Nama/status tidak pernah ditampilkan.
-          if (!name && !status) continue;
-          if (/batal|cancel/i.test(status)) continue;
-          let hour = Number(m[1]); if (hour < 9) hour += 24;
-          if (!occupied.some(o => o.room === room && o.hour === hour))
-            occupied.push({ room, hour });
-        }
-      });
-    });
-    sheetCache[key] = occupied;
+    sheetCache[key] = await api.schedule(key);
     sheetState[key] = "ok";
-    return occupied;
-  } catch (e) { sheetCache[key] = null; sheetState[key] = "error"; return null; }
+  } catch {
+    sheetCache[key] = null;
+    sheetState[key] = "error";
+  }
+  return sheetCache[key];
 }
 async function fetchLiveSheet() {
-  const now = new Date();
+  const now = wibNow();
   const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
   liveSheetDate = d;
   delete sheetCache[dateKey(d)];
   const occupied = await fetchSheetFor(d);
-  // Tab belum dibuat / gagal dibaca: peta dikosongkan dan pesan alasannya
-  // ditampilkan, bukan angka ketersediaan dari data lokal.
   liveSheet = occupied ? { rooms: 7, occupied, fetchedAt: new Date() } : null;
   renderLive(); renderRooms(); renderSlots();
 }
@@ -625,7 +415,7 @@ function renderVipRooms() {
     grid.innerHTML = '<a class="btn btn-ghost" href="https://wa.me/6281806555888">Cek jadwal via WhatsApp</a>';
     return;
   }
-  const now = new Date(); let cur = now.getHours(); if (cur < 2) cur += 24;
+  const now = wibNow(); let cur = now.getHours(); if (cur < 2) cur += 24;
   grid.innerHTML = [7,8,9,10,11,12,13].map(n => {
     const occ = new Set(liveSheet.occupied.filter(o => o.room === n).map(o => o.hour));
     const busyNow = occ.has(cur);
@@ -646,7 +436,7 @@ function renderVipRooms() {
 
 function sheetFreeSlotsToday(roomId) {
   const rooms = roomId === "vip-ps5" ? [7, 13] : [8, 9, 10, 11, 12];
-  const now = new Date();
+  const now = wibNow();
   let cur = now.getHours(); if (cur < 2) cur += 24;
   const occ = new Set(liveSheet.occupied.map(o => o.room + ":" + o.hour));
   let free = 0;
@@ -658,7 +448,7 @@ function sheetFreeSlotsToday(roomId) {
 
 function liveSummary() {
   if (!liveSheet) return null;
-  const now = new Date();
+  const now = wibNow();
   let cur = now.getHours(); if (cur < 2) cur += 24;
   const occNow = liveSheet.occupied.filter(o => o.hour === cur).length;
   const freeRemaining = liveSheet.rooms * Math.max(0, 26 - Math.max(cur + 1, 9)) -
@@ -666,19 +456,7 @@ function liveSummary() {
   return { occNow, freeNow: liveSheet.rooms - occNow, freeRemaining };
 }
 
-function showLocalSchedule() {
-  const date = new Date();
-  if (date.getHours() < 2) date.setDate(date.getDate()-1);
-  const list = loadBookings().filter(b => holdsRoom(b) && b.date === dateKey(date))
-    .sort((a,b) => a.start - b.start);
-  const local = document.getElementById("localToday");
-  local.hidden = !list.length;
-  local.innerHTML = "<strong>Simulasi di browser ini · Terpisah dari jadwal resmi</strong>" +
-    list.map(b => `<p>VIP ${esc(b.vipRoom)} · ${fmtHour(b.start)}–${fmtHour(b.start + b.duration)} · ${esc(b.status)}</p>`).join("");
-}
-
 function renderLive() {
-  showLocalSchedule();
   const ready = liveSheetDate && sheetState[dateKey(liveSheetDate)];
   const note = document.getElementById("liveNote");
   document.querySelector(".slot-legend").hidden = !liveSheet;
@@ -693,36 +471,45 @@ function renderLive() {
   renderVipRooms();
 }
 
-function updateStaffLink() {
-  const session = JSON.parse(sessionStorage.getItem("atlasplay-staff-v2") || "null");
+async function updateStaffLink() {
+  const {data:{session}} = await client.auth.getSession();
+  if (!session) return;
+  const role = await api.role().catch(() => null);
+  if (!["supervisor","admin"].includes(role)) return;
   const link = document.querySelector(".staff-link");
-  if (["admin","supervisor"].includes(session?.role)) {
-    link.href = session.role + ".html";
-    link.textContent = session.role === "admin" ? "Panel admin" : "Supervisor";
-  } else {
-    link.href = "login.html";
-    link.textContent = "Login";
-  }
+  link.href = role + ".html";
+  link.textContent = role === "admin" ? "Panel admin" : "Supervisor";
 }
-
-function syncBrowserData() {
-  updateStaffLink();
-  GAMES = readCatalog().active;
-  renderGames(document.getElementById("gameSearch").value, currentChip());
+async function refreshData() {
+  await fetchLiveSheet();
+  if (state.date !== dateKey(liveSheetDate)) {
+    await fetchSheetFor(parseDateKey(state.date));
+    renderSlots();
+  }
+  let next;
+  try { next = await api.catalog(); }
+  catch { document.getElementById("gameGrid").textContent = "Katalog tidak dapat dimuat. Mencoba lagi dalam 30 detik."; return; }
+  if (JSON.stringify(next) === JSON.stringify(GAMES) && document.querySelector(".game-card")) return;
+  GAMES = next;
+  renderGames(document.getElementById("gameSearch").value,currentChip());
   const count = state.games.size;
   renderGamePick();
-  if (count !== state.games.size && document.querySelector('[data-panel="3"].active')) {
-    goStep(2);
-    document.getElementById("gamePickHint").textContent = "Katalog berubah. Periksa kembali pilihan game.";
-  }
-  renderSlots();
-  showLocalSchedule();
-  if (document.getElementById("lookupResult").childElementCount) lookup();
+  if (count !== state.games.size && document.querySelector('[data-panel="3"].active')) goStep(2);
 }
-window.addEventListener("storage", e => {
-  if (!e.key || [BOOKING_KEY, CATALOG_KEY].includes(e.key)) syncBrowserData();
-});
-window.addEventListener("pageshow", e => { if (e.persisted) syncBrowserData(); });
+function configureSubmit() {
+  const button = document.getElementById("submitBooking");
+  if (!challengeSiteKey) {
+    button.textContent = "Reservasi belum dibuka";
+    return;
+  }
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.onload = () => window.turnstile.render("#challenge",{
+    sitekey:challengeSiteKey, size:"flexible",callback:()=>button.disabled=false,
+    "expired-callback":()=>button.disabled=true
+  });
+  document.head.append(script);
+}
 
 function selectRoom(id) {
   const select = document.getElementById("selRoom");
@@ -796,17 +583,16 @@ function initFabMenu() {
 /* ---------- Init ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   updateStaffLink();
-  seedBookings();
   renderRooms();
   initGallery();
-  renderGames();
+  document.getElementById("gameGrid").textContent = "Memuat katalog…";
   renderGamePick();
   renderLive();
   initFabMenu();
-  updateHoursBadge();
-  setInterval(updateHoursBadge, 60000);
-  fetchLiveSheet();
-  setInterval(fetchLiveSheet, 5 * 60 * 1000);
+  configureSubmit();
+  refreshData();
+  setInterval(() => { if (!document.hidden) refreshData(); },30000);
+  window.addEventListener("pageshow",e => { if (e.persisted) refreshData(); });
 
   // Select ruangan
   const selRoom = document.getElementById("selRoom");
