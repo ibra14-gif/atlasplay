@@ -256,7 +256,52 @@ function prepareWhatsApp(room, games, date, time) {
     "Sampai ketemu di Atlas Happy Gaming🤗🚀"
   ].join("\n");
   document.getElementById("messagePreview").textContent = message;
-  document.getElementById("guestOrder").href = "https://wa.me/6281806555888?text=" + encodeURIComponent(message);
+  document.getElementById("orderNotice").replaceChildren();
+  const field = id => document.getElementById(id).value.trim();
+  const booking = {
+    name:field("inpName"), phone:field("inpPhone").replace(/[()\s-]/g,""),
+    memberDetail:field("inpMember"), feedback:field("inpFeedback"),
+    roomId:room.id, vipRoom:state.vipRoom, date:state.date, start:state.start,
+    duration:state.duration, games:[...state.games].sort()
+  };
+  const button = document.getElementById("guestOrder");
+  button.onclick = () => sendRequest(button,booking,message);
+}
+
+async function sendRequest(button,booking,message) {
+  if (button.disabled || staffMode) return;
+  const notice = document.getElementById("orderNotice");
+  const back = document.getElementById("backStep2");
+  const chat = text => "https://wa.me/6281806555888?text=" + encodeURIComponent(text);
+  button.disabled = back.disabled = true;
+  notice.textContent = "Menyimpan permintaan…";
+  try {
+    const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(booking)));
+    const key = "atlas-wa-" + new Uint8Array(digest).join("-");
+    const requestId = sessionStorage.getItem(key) || crypto.randomUUID();
+    sessionStorage.setItem(key,requestId);
+    const result = await api.requestWhatsApp({...booking,requestId});
+    notice.textContent = result.code + " · " + result.status;
+    if (result.status === "Menunggu konfirmasi") {
+      const text = message.replace("\nNama :", "\nKode : " + result.code + "\nNama :");
+      document.getElementById("messagePreview").textContent = text;
+      location.assign(chat(text));
+    }
+  } catch (err) {
+    const reason = await err.context?.json?.().catch(()=>null);
+    notice.textContent = ({
+      slot:"Jam ini sudah lewat, terisi, atau lebih dari setahun lagi. Pilih jadwal lain.",
+      limit:"Terlalu banyak permintaan. Coba lagi dalam 10 menit.",
+      form:"Periksa kembali data, pilihan game dan jadwal.",
+      duplicate:"Permintaan untuk nomor dan jadwal ini sudah menunggu. Hubungi admin untuk perubahan."
+    })[reason?.error] || "Penyimpanan belum bisa dipastikan. Coba lagi atau hubungi admin.";
+    const link = document.createElement("a");
+    link.href = chat(message);
+    link.textContent = "Hubungi admin lewat WhatsApp tanpa menyimpan lagi";
+    notice.append(document.createElement("br"),link);
+  } finally {
+    button.disabled = back.disabled = false;
+  }
 }
 
 function renderSummary() {

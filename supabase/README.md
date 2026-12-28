@@ -1,6 +1,6 @@
 # Migrasi AtlasPlay ke Supabase
 
-AtlasPlay memakai Supabase Auth, PostgreSQL, dan Storage. Staf yang sudah login dapat menyimpan pesanan dari beranda. Tamu melanjutkan pesanan ke WhatsApp sampai verifikasi antispam publik diaktifkan.
+AtlasPlay memakai Supabase Auth, PostgreSQL, dan Storage. Staf yang sudah login dapat menyimpan pesanan dari beranda. Tamu membuat permintaan WhatsApp yang perlu dikonfirmasi oleh admin.
 
 ## Proyek atlasplay
 
@@ -24,7 +24,9 @@ Kredensial demo tidak berlaku. Pencabutan akses menonaktifkan peran staf, tanpa 
 - Jalankan tests/roles.sql hanya pada database uji baru sesudah migrasi. Uji ini menggunakan transaksi dan rollback. Uji lokal memakai PostgreSQL 18 dengan tabel tiruan untuk auth.users, auth.uid(), storage.buckets dan storage.objects. Uji layanan terkelola tetap diperlukan.
 - client.mjs menerima Supabase JS v2 yang dibuat dari Project URL dan publishable key. Uji login, pembatasan peran dan keluarnya sesi dengan dua akun berbeda. Gunakan alur undangan server untuk mengelola staf, tanpa mengirim kredensial istimewa ke browser.
 - Data awal berisi tujuh ruang VIP, enam tarif paket dan dua belas game. Pada saat migrasi, tab 28 dan 29 Desember 2026 memuat 26 jam terisi. Slot tersebut tidak menyimpan nama, nomor HP atau nilai transaksi. Perubahan spreadsheet setelah migrasi tidak disalin. Simulasi browser lama tidak diimpor.
-- Untuk pesanan WhatsApp, buka Buat reservasi dari panel dalam tab yang sama. Lengkapi pesanan dan berikan kunci rahasia hanya kepada pemesan terkait. Gunakan tests/counter.sql pada proyek uji kosong untuk memeriksa transaksi staf. Pengguna tanpa peran tidak dapat mengakses atlas_counter_reserve.
+- Pasang Edge Function wa-request sesuai config.toml. Fungsi memeriksa origin, publishable key dan format data. Database membatasi permintaan per IP dan nomor, serta membatasi total permintaan. Akses ke atlas_wa_request hanya untuk service_role. Jalur ini tidak mengunci slot dan tidak menerima bukti pembayaran.
+- Untuk pesanan WhatsApp, cocokkan kode dan nomor di chat dengan Detail pada filter Menunggu konfirmasi. Klik Konfirmasi reservasi atau Tolak permintaan. Hanya admin aktif dapat memutuskan. Untuk Nintendo Switch, isi total sewa yang disepakati. Jadwal terkunci saat konfirmasi berhasil. Membuka chat tidak membuktikan pesan terkirim.
+- Gunakan tests/whatsapp.sql dan tests/counter.sql pada proyek uji untuk memeriksa izin dan transaksi.
 - Pembatasan atlas_check_reserve disiapkan untuk server. Fungsi publik tetap terkunci oleh syarat aktivasi dan Turnstile. Jangan menonaktifkan pemeriksaan ini.
 - Gunakan atlas_schedule untuk jam terisi per tanggal operasional WIB. Jam 24 dan 25 masih milik hari pembukaan. Pemesanan mengunci satu baris per jam per ruangan dalam transaksi. Daftar publik tidak memuat data pelanggan.
 - Fungsi reserve sudah dipasang dan menolak pesanan sampai dikonfigurasi. Di Edge Functions Secrets, isi ATLAS_ORIGIN dengan origin situs tanpa garis miring akhir dan ATLAS_TURNSTILE_SECRET dengan secret Turnstile. Isi challengeSiteKey di project.mjs dengan site key publik. Widget dimuat oleh app.js. Tetapkan ATLAS_RESERVATIONS_ENABLED menjadi true hanya untuk pengujian terkendali setelah jadwal diverifikasi. Jangan simpan secret di Git.

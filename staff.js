@@ -10,6 +10,12 @@ const money = n => "Rp" + n.toLocaleString("id-ID");
 const hour = n => String(n % 24).padStart(2,"0") + ".00";
 const day = key => new Date(key + "T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
 const isExample = b => b.code.startsWith("CONTOH-");
+const waiting = b => b.status === "Menunggu konfirmasi";
+const priceLabel = b => b.total ? money(b.total) : b.whatsapp ? "Belum ditentukan" : "Contoh";
+function playDate(b) {
+  if (b.start < 24) return b.date;
+  return new Date(Date.parse(b.date)+86400000).toISOString().slice(0,10);
+}
 const msg = (text, error=false) => {
   $("notice").textContent = text;
   $("notice").classList.toggle("error",error);
@@ -191,7 +197,7 @@ function metrics(list) {
   const values = supervisor ? [
     ["Reservasi",list.length],["Sesi selesai",done.length],["Jam bermain",sum(done,"duration")],["Nilai sewa",money(sum(done,"total"))]
   ] : [
-    ["Reservasi",list.length],["DP perlu dicek",list.filter(pending).length],
+    ["Menunggu konfirmasi",list.filter(waiting).length],["DP perlu dicek",list.filter(pending).length],
     ["Sedang main",list.filter(b => b.status === "Berlangsung").length],["Sesi selesai",done.length]
   ];
   $("metrics").innerHTML = values.map(([label,n]) => `<div>${label}<strong>${n}</strong></div>`).join("");
@@ -207,15 +213,16 @@ function pending(b) {
   return b.dp && b.dpStatus === "Menunggu Verifikasi" && b.status === "Terkonfirmasi";
 }
 function room(b) {
+  if (b.roomId === "vip-switch") return "VIP " + b.vipRoom + " · Nintendo Switch";
   return (b.vipRoom ? "VIP " + b.vipRoom : "VIP") + (b.roomId === "vip-ps5" ? " · PS5" : " · PS4");
 }
 function row(b) {
-  const tone = b.cancelBy || pending(b) ? "pending" : ["Dibatalkan","Dilepas"].includes(b.status)
+  const tone = b.cancelBy || pending(b) || waiting(b) ? "pending" : ["Dibatalkan","Dilepas","Ditolak"].includes(b.status)
     ? "cancelled" : b.status === "Selesai" ? "finished" : "";
   return `<button class="entry ${tone}" data-code="${esc(b.code)}">
     <span><b>${esc(b.name)}</b><small>${esc(b.code)}</small></span>
-    <span>${esc(room(b))}<small>${day(b.date)} · ${hour(b.start)}–${hour(b.start+b.duration)}</small></span>
-    <span>${b.total ? money(b.total) : "Contoh"}<small>${b.dp ? "DP · " + esc(b.dpStatus) : "Tanpa DP"}</small></span>
+    <span>${esc(room(b))}<small>${day(playDate(b))} · ${hour(b.start)}–${hour(b.start+b.duration)}</small></span>
+    <span>${priceLabel(b)}<small>${b.whatsapp ? "WhatsApp" : b.dp ? "DP · " + esc(b.dpStatus) : "Tanpa DP"}</small></span>
     <span class="state">${b.cancelBy ? "Menunggu persetujuan" : esc(b.status)}</span>
     <strong>Detail</strong>
   </button>`;
@@ -225,9 +232,9 @@ function renderList() {
   const status = $("filter").value;
   const date = $("date").value;
   const list = range(bookings()).filter(b =>
-    (!date || date === b.date) && (!status || (status === "Menunggu Verifikasi" ? pending(b) : status === b.status)) &&
+    (!date || date === playDate(b)) && (!status || (status === "Menunggu Verifikasi" ? pending(b) : status === b.status)) &&
     [b.code,b.name,b.phone].some(value => String(value).toLowerCase().includes(q))
-  ).sort((a,b) => b.createdAt - a.createdAt);
+  ).sort((a,b) => Number(waiting(b))-Number(waiting(a)) || b.createdAt - a.createdAt);
   const actual = list.filter(b => !isExample(b));
   const examples = list.filter(isExample);
   $("bookings").innerHTML = (actual.map(row).join("") || empty("Belum ada reservasi yang cocok. Periksa filter atau buat reservasi di beranda.")) +
@@ -236,6 +243,7 @@ function renderList() {
 function actions(b) {
   if (b.cancelBy) return supervisor ? {approve:"Setujui pembatalan",deny:"Tolak pembatalan"} : {};
   if (supervisor) return {};
+  if (waiting(b)) return {accept:"Konfirmasi reservasi",decline:"Tolak permintaan"};
   if (b.status === "Berlangsung") return {finish:"Selesaikan sesi"};
   if (b.status !== "Terkonfirmasi") return {};
   const options = pending(b) ? {verify:"Verifikasi DP",reject:"Tolak DP"} :
@@ -251,16 +259,21 @@ function details(b) {
   selected = b.code;
   const lines = [
     ["Pelanggan",b.name],["Nomor HP",b.phone || "Tidak ada"],["Keanggotaan",b.member],
-    ["Ruangan",room(b)],["Tanggal",day(b.date)],["Jam",hour(b.start) + "–" + hour(b.start+b.duration)],
+    ["Ruangan",room(b)],["Tanggal",day(playDate(b))],["Jam",hour(b.start) + "–" + hour(b.start+b.duration) + " WIB"],
     ["Game",gameNames(b).join(", ") || "Belum dipilih"],["Status",b.status],
-    ["Total",b.total ? money(b.total) : "Contoh"],
+    ["Total",priceLabel(b)],
     ["DP",b.dp ? b.dpStatus : "Tanpa DP"]
   ];
+  if (b.memberDetail) lines.push(["Data member",b.memberDetail]);
+  if (b.feedback) lines.push(["Kritik & saran",b.feedback]);
   if (b.dp && b.total) lines.push(["Nominal DP",money(Math.round(b.total/2000)*1000)]);
   if (b.cancelBy) lines.push(["Pengajuan pembatalan",b.cancelBy]);
   if (b.lastAction) lines.push(["Terakhir",b.lastAction]);
   $("detailTitle").textContent = b.code;
   $("detail").innerHTML = lines.map(([k,v]) => line(k,esc(v))).join("") +
+    (waiting(b) ? '<p>Cocokkan kode dan nomor pelanggan dengan chat WhatsApp. Slot masih terbuka sampai admin mengonfirmasi.</p>' : "") +
+    (waiting(b) && !supervisor && b.roomId === "vip-switch" ?
+      '<label class="field">Total sewa Nintendo Switch (Rp)<input id="switchTotal" type="number" min="1" max="10000000" required></label>' : "") +
     (b.dpFile ? '<button class="btn btn-ghost" data-proof="yes">Lihat bukti DP</button>' : "") +
     '<div class="operations">' + Object.entries(actions(b)).map(([key,label],i) =>
       `<button class="btn ${i ? "btn-ghost" : "btn-gradient"}" data-action="${key}">${label}</button>`
@@ -283,8 +296,22 @@ async function operate(e) {
   }
   const key = e.target.dataset.action;
   if (!key || !Object.hasOwn(actions(b),key)) return;
+  const price = $("switchTotal");
+  if (key === "accept" && price && !price.reportValidity()) return;
   if (!confirm(actions(b)[key] + " untuk " + b.code + "?")) return;
-  await api.action(b.code,key);
+  if (waiting(b)) {
+    if (e.target.disabled) return;
+    for (const btn of $("detail").querySelectorAll("[data-action]")) btn.disabled = true;
+    try {
+      await api.decide(b.code,key==="accept",price?.valueAsNumber || null);
+    } catch (err) {
+      dialog.close();
+      await refresh();
+      return msg(err.code === "23505" ? "Slot sudah terisi. Hubungi pelanggan untuk memilih jadwal lain." :
+        err.message === "past_slot" ? "Jam mulai sudah lewat. Hubungi pelanggan untuk menjadwalkan ulang." :
+        "Periksa kembali status permintaan dan koneksi sebelum mencoba lagi.",true);
+    }
+  } else await api.action(b.code,key);
   dialog.close();
   await changed(b.code + " diperbarui.");
 }

@@ -48,6 +48,8 @@ export function atlasAPI(client) {
   }
   return {
     login, reserve, counterReserve, bookings,
+    requestWhatsApp: body => value(client.functions.invoke("wa-request",{body})),
+    decide: (code,accept,price) => rpc("wa_decide",{p_code:code,p_accept:accept,p_price:price}),
     logout: () => value(client.auth.signOut({scope:"local"})),
     role: () => rpc("role"),
     admins: () => rpc("staff_directory"),

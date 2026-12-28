@@ -220,7 +220,8 @@
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
               <div class="dp-card" id="guestHelp">
                 <h3>Konfirmasi via WhatsApp</h3>
-                <p>Pesan sudah terisi. Buka WhatsApp, tekan <strong>Kirim</strong> ke admin Atlas di 0818-0655-5888, lalu tunggu konfirmasi jadwal.</p>
+                <p>Saat kamu lanjut, data reservasi masuk ke antrean admin. Tekan <strong>Kirim</strong> di WhatsApp ke 0818-0655-5888. Slot baru dipesan setelah admin mengonfirmasi.</p>
+                <p id="orderNotice" role="status"></p>
                 <details>
                   <summary>Pratinjau pesan WhatsApp</summary>
                   <div id="messagePreview"></div>
@@ -248,7 +249,7 @@
               <button class="btn btn-ghost" id="backStep2" type="button">&larr; Kembali</button>
               <div id="challenge" hidden></div>
               <button class="btn btn-gradient" id="submitBooking" type="button" hidden>Simpan Reservasi</button>
-              <a class="btn btn-gradient" id="guestOrder" target="_blank" rel="noopener noreferrer" href="https://wa.me/6281806555888">Lanjut ke WhatsApp</a>
+              <button class="btn btn-gradient" id="guestOrder" type="button">Lanjut ke WhatsApp</button>
             </div>
           </div>
 
