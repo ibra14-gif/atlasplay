@@ -564,9 +564,13 @@ async function fetchSheetFor(d) {
       const titleFound = candRows.slice(0, 8).some(r =>
         r.some(c => {
           const t = (c || "").trim().toUpperCase();
-          if (t.startsWith(expectedTitle)) return true;
+          // Judul tidak selalu di awal sel: gviz menggabungkan baris atas tab
+          // ke baris header CSV, mis. tab SELASA 29/12 terbaca
+          // "SELASA SENIN, 28 DESEMBER 2026" (28 Des 2026), jadi tanggal
+          // dicari di mana pun di dalam sel, bukan hanya di awal.
+          if (t.includes(expectedTitle)) return true;
           if (cand.exactTitleOnly) return false;
-          const m = t.match(/^(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
+          const m = t.match(/(?:MINGGU|SENIN|SELASA|RABU|KAMIS|JUMAT|SABTU), (\d{1,2}) ([A-Z]+) (\d{4})/);
           if (!m || !(m[2] in bulanIdx)) return false;
           const titleDate = new Date(Number(m[3]), bulanIdx[m[2]], Number(m[1]));
           const reqDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
