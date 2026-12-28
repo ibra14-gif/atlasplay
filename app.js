@@ -1,5 +1,6 @@
 import {api,client,esc,gameNames} from "./shared.js";
 import {challengeSiteKey} from "./supabase/project.mjs";
+let staffMode = false;
 
 /* ---------- Data master (dari SKPL Tabel 4.2.1.1 & pricelist IG Atlas) ---------- */
 const ROOM_IMG = "assets/ruangan-vip-atlas.svg"; // foto ruangan asli Atlas Happy Gaming via Google Maps
@@ -228,16 +229,26 @@ function renderSummary() {
   const total = room.bundles[state.duration];
   const dpAmount = Math.round(total / 2 / 1000) * 1000;
   const games = [...state.games].map(id => GAMES.find(g => g.id === id).title);
+  const message = [
+    "Halo Atlas, saya ingin pesan " + room.name + " (VIP " + state.vipRoom + ").",
+    state.date + " pukul " + fmtHour(state.start) + " WIB, " + state.duration + " jam.",
+    "Nama: " + document.getElementById("inpName").value.trim(),
+    "HP: " + document.getElementById("inpPhone").value.trim(),
+    "Status: " + document.getElementById("selMember").value,
+    "Game: " + (games.join(", ") || "Belum dipilih"),
+    "Mohon konfirmasi ketersediaannya."
+  ].join("\n");
+  document.getElementById("guestOrder").href = "https://wa.me/6281806555888?text=" + encodeURIComponent(message);
   document.getElementById("summaryCard").innerHTML = `
     <h3>Ringkasan Reservasi</h3>
-    <div class="summary-row"><span>Ruangan</span><b>${room.name}</b></div>
+    <div class="summary-row"><span>Ruangan</span><b>${room.name} · VIP ${state.vipRoom}</b></div>
     <div class="summary-row"><span>Tanggal</span><b>${parseDateKey(state.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b></div>
     <div class="summary-row"><span>Jam</span><b>${fmtHour(state.start)} – ${fmtHour(state.start + state.duration)} (${state.duration} jam)</b></div>
     <div class="summary-row"><span>Nama</span><b>${esc(document.getElementById("inpName").value.trim())}</b></div>
     <div class="summary-row"><span>No. HP</span><b>${esc(document.getElementById("inpPhone").value.trim())}</b></div>
     <div class="summary-row"><span>Game</span><b>${games.length ? games.map(esc).join(", ") : "-"}</b></div>
-    <div class="summary-row"><span>DP (50%)</span><b>${state.dp === "ya" ? fmtIDR(dpAmount) : "Tanpa DP"}</b></div>
-    <div class="summary-row"><span>Sisa bayar di tempat</span><b>${state.dp === "ya" ? fmtIDR(total - dpAmount) : fmtIDR(total)}</b></div>
+    ${staffMode || challengeSiteKey ? `<div class="summary-row"><span>DP (50%)</span><b>${state.dp === "ya" ? fmtIDR(dpAmount) : "Tanpa DP"}</b></div>
+    <div class="summary-row"><span>Sisa bayar di tempat</span><b>${state.dp === "ya" ? fmtIDR(total - dpAmount) : fmtIDR(total)}</b></div>` : ""}
     <div class="summary-row total"><span>Total biaya</span><b>${fmtIDR(total)}</b></div>`;
   document.getElementById("dpUploadBox").style.display = state.dp === "ya" ? "" : "none";
 }
@@ -267,8 +278,7 @@ function validStep2() {
   let ok = true;
   const name = document.getElementById("inpName");
   const phone = document.getElementById("inpPhone");
-  const digits = phone.value.replace(/\D/g, "");
-  const phoneOk = /^(\+?62|0)?8\d{7,14}$/.test(phone.value.trim()) || (digits.length >= 8 && digits.length <= 15 && digits.startsWith("08"));
+  const phoneOk = /^(0|\+?62)8\d{7,13}$/.test(phone.value.replace(/[()\s-]/g,""));
   name.classList.toggle("error", name.value.trim().length < 2);
   phone.classList.toggle("error", !phoneOk);
   ok = name.value.trim().length >= 2 && phoneOk;
@@ -291,12 +301,14 @@ async function submitBooking() {
   }
   const room = ROOMS.find(r => r.id === state.roomId);
   const submit = document.getElementById("submitBooking");
-  const challenge = window.turnstile?.getResponse();
-  if (!challenge) return alert("Selesaikan pemeriksaan sebelum menyimpan.");
+  if (submit.disabled || (!staffMode && !challengeSiteKey)) return;
+  const challenge = !staffMode && window.turnstile?.getResponse();
+  if (!staffMode && !challenge) return alert("Selesaikan verifikasi.");
   let booking;
   submit.disabled = true;
   try {
-    booking = await api.reserve({
+    const save = staffMode ? api.counterReserve : api.reserve;
+    booking = await save({
       name: document.getElementById("inpName").value.trim(),
       phone: document.getElementById("inpPhone").value.replace(/[()\s-]/g,""),
       member: document.getElementById("selMember").value,
@@ -304,11 +316,16 @@ async function submitBooking() {
       duration:state.duration, games:[...state.games], dp:state.dp === "ya"
     },document.getElementById("dpFile").files[0],challenge);
   } catch (e) {
-    alert(e.context?.status === 409 ? "Jam ini sudah diambil. Pilih jam lain." : "Reservasi belum dapat dikonfirmasi. Periksa ke admin sebelum mencoba kembali.");
+    const status = e.code === "23505" ? 409 : e.context?.status;
+    alert(status === 409 ? "Jam ini sudah diambil. Pilih jam lain." :
+      status === 429 ? "Terlalu banyak percobaan. Tunggu 10 menit atau hubungi admin." :
+      status === 400 ? "Periksa tanggal, pilihan game, dan bukti DP." :
+      "Reservasi belum dapat dikonfirmasi. Periksa ke admin sebelum mencoba kembali.");
     await refreshData();
     return;
   } finally {
-    window.turnstile.reset();
+    submit.disabled = !staffMode;
+    if (!staffMode) window.turnstile?.reset();
   }
   document.getElementById("lookupInput").value = booking.token;
   document.getElementById("doneCode").textContent = booking.code;
@@ -473,13 +490,32 @@ function renderLive() {
 
 async function updateStaffLink() {
   const {data:{session}} = await client.auth.getSession();
-  if (!session) return;
-  const role = await api.role().catch(() => null);
-  if (!["supervisor","admin"].includes(role)) return;
+  const role = session && await api.role().catch(() => null);
+  staffMode = ["supervisor","admin"].includes(role);
   const link = document.querySelector(".staff-link");
-  link.href = role + ".html";
-  link.textContent = role === "admin" ? "Panel admin" : "Supervisor";
+  link.href = staffMode ? role + ".html" : "login.html";
+  link.textContent = staffMode ? (role === "admin" ? "Panel admin" : "Supervisor") : "Login";
+  const direct = staffMode || Boolean(challengeSiteKey);
+  document.getElementById("guestOrder").hidden = direct;
+  document.getElementById("guestHelp").hidden = direct;
+  document.getElementById("payment").hidden = !direct;
+  const button = document.getElementById("submitBooking");
+  button.hidden = !direct;
+  if (!direct) return;
+  document.getElementById("bookingNote").textContent = "Pilih ruang dan jam main dalam WIB. Simpan kunci setelah reservasi berhasil.";
+  if (!staffMode) {
+    button.disabled = true;
+    document.getElementById("challenge").hidden = false;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.onload = () => window.turnstile.render("#challenge",{
+      sitekey:challengeSiteKey, size:"flexible",callback:()=>button.disabled=false,
+      "expired-callback":()=>button.disabled=true
+    });
+    document.head.append(script);
+  }
 }
+
 async function refreshData() {
   await fetchLiveSheet();
   if (state.date !== dateKey(liveSheetDate)) {
@@ -496,21 +532,6 @@ async function refreshData() {
   renderGamePick();
   if (count !== state.games.size && document.querySelector('[data-panel="3"].active')) goStep(2);
 }
-function configureSubmit() {
-  const button = document.getElementById("submitBooking");
-  if (!challengeSiteKey) {
-    button.textContent = "Reservasi belum dibuka";
-    return;
-  }
-  const script = document.createElement("script");
-  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  script.onload = () => window.turnstile.render("#challenge",{
-    sitekey:challengeSiteKey, size:"flexible",callback:()=>button.disabled=false,
-    "expired-callback":()=>button.disabled=true
-  });
-  document.head.append(script);
-}
-
 function selectRoom(id) {
   const select = document.getElementById("selRoom");
   select.value = id;
@@ -589,7 +610,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderGamePick();
   renderLive();
   initFabMenu();
-  configureSubmit();
   refreshData();
   setInterval(() => { if (!document.hidden) refreshData(); },30000);
   window.addEventListener("pageshow",e => { if (e.persisted) refreshData(); });
@@ -634,11 +654,11 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("dpSeg").querySelectorAll("button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       state.dp = btn.dataset.dp;
-      document.getElementById("dpUploadBox").style.display = state.dp === "ya" ? "" : "none";
+      renderSummary();
     }));
   document.getElementById("dpFile").addEventListener("change", e => {
     state.dpFileName = "";
-    document.getElementById("dpFileLabel").textContent = "Pilih file contoh (JPG/PNG, maks. 5 MB)";
+    document.getElementById("dpFileLabel").textContent = "Pilih bukti DP (JPG/PNG, maks. 5 MB)";
     const f = e.target.files[0];
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) { alert("Ukuran file maksimal 5 MB."); e.target.value = ""; return; }
@@ -676,7 +696,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("dpFile").value = "";
     document.getElementById("dpFileLabel").textContent = "Unggah bukti pembayaran DP (JPG/PNG, maks 5 MB)";
     document.getElementById("agreeRules").checked = false;
+    for (const id of ["inpName","inpPhone","lookupInput"]) document.getElementById(id).value = "";
+    document.getElementById("selMember").selectedIndex = 0;
+    document.getElementById("doneDetail").replaceChildren();
+    document.getElementById("lookupResult").replaceChildren();
     renderGamePick(); syncStep1(); goStep(1);
+    refreshData();
   });
 
   // Pencarian & filter

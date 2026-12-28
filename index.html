@@ -125,7 +125,7 @@
       <section class="section" id="reservasi">
         <div class="section-head">
           <h2>Reservasi VIP</h2>
-          <p class="section-sub" id="bookingNote">Jadwal uji coba. Untuk pemesanan resmi, <a href="https://wa.me/6281806555888">hubungi admin Atlas</a>.</p>
+          <p class="section-sub" id="bookingNote">Pilih jadwal dalam WIB dan kirim permintaan lewat WhatsApp. Slot baru dipesan setelah staf mengonfirmasi.</p>
         </div>
 
         <div class="wizard" id="wizard">
@@ -179,7 +179,7 @@
             <div class="field-grid">
               <div class="field">
                 <label for="inpName">Nama</label>
-                <input type="text" id="inpName" placeholder="Nama lengkap" autocomplete="name">
+                <input type="text" id="inpName" maxlength="100" placeholder="Nama lengkap" autocomplete="name">
               </div>
               <div class="field">
                 <label for="inpPhone">Nomor HP / WhatsApp</label>
@@ -210,9 +210,13 @@
           <div class="step-panel" data-panel="3">
             <div class="confirm-grid">
               <div class="summary-card" id="summaryCard"><!-- diisi JS --></div>
-              <div class="dp-card">
+              <div class="dp-card" id="guestHelp">
+                <h3>Konfirmasi via WhatsApp</h3>
+                <p>Periksa rincian, lalu kirim pesan ke admin Atlas. Tanyakan cara membayar DP dan minta kunci reservasi setelah pesanan tercatat.</p>
+              </div>
+              <div class="dp-card" id="payment" hidden>
                 <h3>Down Payment (DP)</h3>
-                <p>Bukti DP diperiksa oleh staf Atlas. Selama uji coba, gunakan gambar contoh.</p>
+                <p>Jika sudah membayar DP, unggah bukti untuk diperiksa staf. Konfirmasi cara pembayaran dengan admin Atlas.</p>
                 <div class="seg" id="dpSeg">
                   <button type="button" data-dp="ya" class="active">Saya bayar DP</button>
                   <button type="button" data-dp="tidak">Tanpa DP</button>
@@ -230,8 +234,9 @@
             </div>
             <div class="wizard-foot">
               <button class="btn btn-ghost" id="backStep2" type="button">&larr; Kembali</button>
-              <div id="challenge"></div>
-              <button class="btn btn-gradient" id="submitBooking" type="button" disabled>Simpan Reservasi</button>
+              <div id="challenge" hidden></div>
+              <button class="btn btn-gradient" id="submitBooking" type="button" hidden>Simpan Reservasi</button>
+              <a class="btn btn-gradient" id="guestOrder" target="_blank" rel="noopener noreferrer" href="https://wa.me/6281806555888">Lanjut ke WhatsApp</a>
             </div>
           </div>
 
@@ -240,7 +245,7 @@
             <div class="done-card">
               <div class="done-icon">&#10003;</div>
               <h3>Reservasi Berhasil Disimpan</h3>
-              <p>Simpan kunci rahasia pada bukti ini untuk mengecek atau membatalkan pesanan.</p>
+              <p>Berikan kunci rahasia hanya kepada pemesan untuk mengecek atau membatalkan pesanan.</p>
               <div class="code-big" id="doneCode">AT-000000</div>
               <div id="doneDetail"></div>
               <div class="done-actions">
@@ -266,7 +271,7 @@
           <article><h3>Netflix dan YouTube</h3><p>Nonton bareng di TV yang sama saat istirahat main, tanpa pindah ruangan.</p></article>
           <article><h3>Nintendo</h3><p>Party game buat rame-rame, selain PS5 dan PS4.</p></article>
           <article><h3>Member dan poin</h3><p>Yang sering main bisa mengumpulkan poin member. Tanyakan ke kasir saat check-in.</p></article>
-          <article><h3>Sampai jam 02.00</h3><p>Slot malam lewat tengah malam tetap bisa dibooking selama jadwal karyawan hari itu sudah dibuka.</p></article>
+          <article><h3>Sampai jam 02.00</h3><p>Untuk main selepas tengah malam, pilih tanggal sebelumnya dan cek jam mulai.</p></article>
         </div>
       </section>
 

@@ -17,11 +17,21 @@ export function atlasAPI(client) {
       throw err;
     }
   }
+  async function counterReserve(booking,proof) {
+    let path = null;
+    if (booking.dp) {
+      if (!(proof instanceof File) || !["image/jpeg","image/png"].includes(proof.type) || proof.size > 5242880)
+        throw new Error("Bukti harus JPG/PNG maksimal 5 MB.");
+      path = crypto.randomUUID() + (proof.type === "image/png" ? ".png" : ".jpg");
+      await value(client.storage.from("atlas-proofs").upload(path,proof,{upsert:false}));
+    }
+    return rpc("counter_reserve",{p_data:booking,p_proof:path});
+  }
   async function reserve(booking,proof,challenge) {
     const body = new FormData();
+    body.set("challenge",challenge);
     const {name,phone,member,vipRoom,date,start,duration,games,dp} = booking;
     body.set("booking",JSON.stringify({name,phone,member,vipRoom,date,start,duration,games,dp}));
-    body.set("challenge",challenge);
     if (dp) {
       if (!(proof instanceof File)) throw new Error("Pilih bukti pembayaran.");
       body.set("proof",proof);
@@ -37,7 +47,7 @@ export function atlasAPI(client) {
     }
   }
   return {
-    login, reserve, bookings,
+    login, reserve, counterReserve, bookings,
     logout: () => value(client.auth.signOut({scope:"local"})),
     role: () => rpc("role"),
     admins: () => rpc("admins"),
