@@ -59,6 +59,7 @@ export function atlasAPI(client) {
     access: (email,active) => rpc("set_admin",{p_email:email,p_active:active}),
     catalog: () => rpc("catalog"),
     schedule: date => rpc("schedule",{p_date:date}),
+    sheetDates: () => rpc("sheet_dates"),
     lookup: token => rpc("guest",{p_token:token}),
     cancel: token => rpc("guest",{p_token:token,p_cancel:true}),
     withdraw: token => rpc("withdraw",{p_token:token}),

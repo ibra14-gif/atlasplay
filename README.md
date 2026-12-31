@@ -14,6 +14,10 @@ Sistem reservasi ruang VIP **Atlas Happy Gaming, Yogyakarta**. Pelanggan memilih
 | Admin | Meninjau permintaan, mengonfirmasi atau menolak pesanan, mencatat reservasi di lokasi, memeriksa DP, serta memulai dan menyelesaikan sesi. |
 | Supervisor | Memantau pemakaian ruang, mengekspor laporan CSV, meninjau pembatalan, mengelola katalog game dan akses admin. |
 
+## Jadwal ruang VIP
+
+[Jadwal](https://atlasplay-one.vercel.app/#live) menggabungkan jam terisi dari Google Sheets dan pemesanan website. Sistem memeriksa tab aktif setiap tiga menit. Pilih tanggal untuk melihat ketersediaan tiap ruang dan waktu sinkronisasi. Jika tab belum tersedia, periksa jadwal dengan admin sebelum mengonfirmasi.
+
 ## Alur reservasi WhatsApp
 
 1. Pelanggan memilih PS4, PS5, atau Nintendo Switch, ruang VIP, tanggal, jam mulai, dan durasi.

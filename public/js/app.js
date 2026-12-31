@@ -165,6 +165,7 @@ function syncStep1() {
 }
 
 function renderSlots() {
+  document.getElementById("sheetHint").textContent = sheetNote(state.date);
   const grid = document.getElementById("slotGrid");
   const h = hoursFor(parseDateKey(state.date));
   const now = wibNow();
@@ -179,7 +180,7 @@ function renderSlots() {
     const taken = sheetTaken(state.vipRoom, state.date, s, state.duration);
     const past = pastStart({date:state.date,start:s},now);
     const disabled = taken || past || !sheetCache[state.date];
-    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? (s >= 24 ? "Esok hari" : "Tersedia") : "Belum tersedia";
+    const label = taken ? "Terpesan" : past ? "Lewat" : sheetCache[state.date] ? (s >= 24 ? "Esok hari" : sheetFresh(state.date) ? "Tersedia" : "Cek admin") : "Belum tersedia";
     html += `<button type="button" class="slot ${state.start === s ? "selected" : ""}" aria-pressed="${state.start === s}" data-start="${s}" ${disabled ? "disabled" : ""}>${fmtHour(s)}<small>${label}<br>sampai ${fmtHour(end)}</small></button>`;
   }
   grid.innerHTML = html || `<p class="hint">Tidak ada slot yang muat untuk durasi ini pada tanggal tersebut.</p>`;
@@ -542,7 +543,27 @@ async function lookup(background = false) {
 
 let liveSheet = null;
 const sheetCache = {};
-const sheetState = {};
+let dates = new Map();
+function sheetFresh(day) {
+  return dates.has(day) && Date.now()-Date.parse(dates.get(day)) <= 600000;
+}
+function sheetNote(day) {
+  const stamp = dates.get(day);
+  if (!stamp) return "Jadwal website saja. Konfirmasi ketersediaan dengan admin.";
+  const synced = new Date(stamp);
+  const time = synced.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const stale = day >= dateKey(liveSheetDate || wibNow()) && !sheetFresh(day);
+  return "Spreadsheet dan website · Sinkron " + time + " WIB." + (stale ? " Pembaruan terlambat. Cek dengan admin." : "");
+}
+async function selectDay() {
+  const select = document.getElementById("scheduleDay");
+  if (select.value) {
+    document.getElementById("liveNote").textContent = "Memuat jadwal…";
+    document.getElementById("vipRoomGrid").replaceChildren();
+    await fetchSheetFor(parseDateKey(select.value));
+  }
+  renderLive();
+}
 let liveSheetDate = null;
 const scheduleRequests = new Map();
 function fetchSheetFor(d) {
@@ -555,10 +576,10 @@ function fetchSheetFor(d) {
 async function loadSchedule(key) {
   try {
     sheetCache[key] = await api.schedule(key);
-    sheetState[key] = "ok";
+
   } catch {
     sheetCache[key] = null;
-    sheetState[key] = "error";
+
   }
   return sheetCache[key];
 }
@@ -566,13 +587,25 @@ async function fetchLiveSheet() {
   const now = wibNow();
   const d = new Date(now); if (now.getHours() < 2) d.setDate(d.getDate() - 1);
   liveSheetDate = d;
-  const occupied = await fetchSheetFor(d);
+  const select = document.getElementById("scheduleDay");
+  const [occupied,days] = await Promise.all([fetchSheetFor(d),api.sheetDates().catch(()=>null)]);
+  if (liveSheetDate !== d) return;
+  if (days) dates = new Map(days.map(row=>[row.day,row.synced]));
+  const activeDay = dateKey(d);
+  const options = [...new Set([...dates.keys(),addDaysKey(activeDay,1)])].filter(day=>day!==activeDay).sort().reverse();
+  const previous = select.value;
+  const label = day => parseDateKey(day).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const version = [activeDay,...options].join();
+  if (select.dataset.version !== version) {
+    select.replaceChildren(new Option("Hari ini · " + label(activeDay),""),
+      ...options.map(day=>new Option(label(day),day)));
+    if (options.includes(previous)) select.value = previous;
+    select.dataset.version = version;
+  }
+  if (select.value) await fetchSheetFor(parseDateKey(select.value));
   if (liveSheetDate !== d) return;
   liveSheet = occupied ? { rooms: 7, occupied, fetchedAt: new Date() } : null;
   renderLive(); renderRooms(); renderSlots();
-}
-function liveSheetMissing() {
-  return !liveSheet && liveSheetDate && sheetState[dateKey(liveSheetDate)] === "missing";
 }
 function sheetTaken(vipRoom, date, start, dur) {
   const occ = sheetCache[date];
@@ -580,16 +613,17 @@ function sheetTaken(vipRoom, date, start, dur) {
   return occ.some(o => o.room === vipRoom && o.hour >= start && o.hour < start + dur);
 }
 
-function renderVipRooms() {
+function renderVipRooms(occupied, current) {
   const grid = document.getElementById("vipRoomGrid");
   if (!grid) return;
-  if (!liveSheet) {
+  if (!occupied) {
     grid.innerHTML = '<a class="btn btn-ghost" href="https://wa.me/6281806555888">Cek jadwal via WhatsApp</a>';
     return;
   }
   const now = wibNow(); let cur = now.getHours(); if (cur < 2) cur += 24;
+  if (!current) cur = -1;
   grid.innerHTML = [7,8,9,10,11,12,13].map(n => {
-    const occ = new Set(liveSheet.occupied.filter(o => o.room === n).map(o => o.hour));
+    const occ = new Set(occupied.filter(o => o.room === n).map(o => o.hour));
     const busyNow = occ.has(cur);
     const freeLeft = [...Array(26).keys()].filter(h => h > cur && h >= 9 && !occ.has(h)).length;
     const strip = Array.from({length:17}, (_, i) => {
@@ -599,8 +633,8 @@ function renderVipRooms() {
     }).join("");
     return `<article class="vip-room-card ${busyNow ? "busy" : "available"}">
       <div class="vip-room-head"><h4>VIP ${n} <small>${[7,13].includes(n) ? "PS5" : "PS4"}</small></h4>
-      <span class="vip-status">${cur < 9 ? "Belum buka" : busyNow ? "Terisi" : "Kosong"}</span></div>
-      <p>${freeLeft} slot tersisa</p>
+      <span class="vip-status">${!current ? occ.size + " jam terisi" : cur < 9 ? "Belum buka" : busyNow ? "Terisi" : "Kosong"}</span></div>
+      <p>${freeLeft} ${current ? "slot tersisa" : "jam kosong"}</p>
       <div class="slot-strip">${strip}</div>
     </article>`;
   }).join("");
@@ -629,18 +663,20 @@ function liveSummary() {
 }
 
 function renderLive() {
-  const ready = liveSheetDate && sheetState[dateKey(liveSheetDate)];
+  const selected = document.getElementById("scheduleDay").value;
   const note = document.getElementById("liveNote");
-  document.querySelector(".slot-legend").hidden = !liveSheet;
-  if (liveSheet) {
-    note.textContent = liveSummary().freeRemaining + " slot tersisa · Setiap kotak mewakili satu jam.";
-  } else if (ready) {
-    note.textContent = liveSheetMissing() ? "Jadwal hari ini belum dibuka." : "Jadwal belum bisa dimuat. Tanyakan jam kosong ke admin.";
+  const day = selected || (liveSheetDate && dateKey(liveSheetDate));
+  const occupied = selected ? sheetCache[selected] : liveSheet?.occupied;
+  document.querySelector(".slot-legend").hidden = !occupied;
+  document.querySelector(".legend-dot.now").parentElement.hidden = Boolean(selected);
+  if (!day) return;
+  if (occupied) {
+    const count = selected ? occupied.length + " jam terisi" : liveSummary().freeRemaining + " slot tersisa";
+    note.textContent = count + " · " + sheetNote(day) + " Jam 00–01 termasuk hari berikutnya.";
   } else {
-    note.textContent = "Memuat jadwal…";
-    return;
+    note.textContent = "Jadwal belum bisa dimuat. Tanyakan jam kosong ke admin.";
   }
-  renderVipRooms();
+  renderVipRooms(occupied,!selected);
 }
 
 async function updateStaffLink() {
@@ -777,6 +813,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateStaffLink();
   renderRooms();
   initGallery();
+  document.getElementById("scheduleDay").onchange = selectDay;
   document.getElementById("gameGrid").textContent = "Memuat katalog…";
   renderGamePick();
   renderLive();

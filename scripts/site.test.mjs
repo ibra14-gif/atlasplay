@@ -4,6 +4,24 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { execFileSync } from "node:child_process";
 import {playDate,pastStart} from "../public/js/schedule.mjs";
+import {parseSheet,tabs} from "../supabase/functions/sheet-sync/parser.mjs";
+
+test("Impor tab harian, pembatalan, dan jam setelah tengah malam", () => {
+  const name = "JUMAT 01/01";
+  assert.deepEqual(tabs('<div class="docs-sheet-tab-caption">JUMAT 01/01</div>'),[name]);
+  const rows = ['"JUMAT, 1 JANUARI 2027"'];
+  for (const n of [3,4]) {
+    rows.push(Array(n).fill('Jam Mulai,,Jam Selesai,Status,Nama,Keterangan').join(',,'));
+    for (let h=9;h<=25;h++) rows.push(Array.from({length:n},(_,j)=>{
+      const fields = h===9 ? 'Batal,Demo' : h===25 && j===n-1 ? ',"Demo, A"' : h===17 && j===0 ? 'DP,' : ',';
+      return (h%24)+':00,-,'+((h+1)%24)+':00,'+fields+',';
+    }).join(',,'));
+  }
+  const csv = rows.join('\r\n');
+  assert.deepEqual(parseSheet(name,csv),{date:"2027-01-01",slots:[717,925,1017,1325]});
+  assert.throws(()=>parseSheet("SABTU 02/01",csv));
+  assert.throws(()=>parseSheet(name,rows.slice(0,-1).join('\n')));
+});
 
 test("Tanggal bermain mengikuti pergantian hari, bulan, dan tahun", () => {
   assert.equal(playDate({date:"2026-12-31",start:23}),"2026-12-31");

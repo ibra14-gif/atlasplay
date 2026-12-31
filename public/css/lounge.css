@@ -66,6 +66,8 @@ button:active,a:active{opacity:.8}
 .section-head h2{font-size:clamp(36px,4vw,56px)}
 #live{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;padding:42px 0}
 #live .section-head,.slot-legend{margin:0}
+#live .section-head{min-width:0}
+#scheduleDay{max-width:100%;margin:12px 0 4px;padding:9px 12px;background:var(--bg-2);border:1px solid var(--line-strong);border-radius:6px}
 .vip-live-grid{grid-column:1/-1;min-height:44px}
 #localToday{grid-column:1/-1;color:var(--muted);font-size:15px}
 #localToday strong{color:var(--text)}

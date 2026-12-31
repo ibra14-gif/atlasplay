@@ -30,6 +30,7 @@ Deno.serve(async req => {
     JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     {auth:{persistSession:false,autoRefreshToken:false}});
   const {data:result,error} = await client.rpc("atlas_wa_request",{p_data:data,p_address:ip});
+  if (error?.code === "23505") return reply(409,{error:"slot"});
   if (error) return reply(400,{error:"form"});
   if (result.error) return reply(result.error==="limit"?429:409,result);
   return reply(200,result);

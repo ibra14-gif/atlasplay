@@ -273,6 +273,7 @@ function details(b) {
   if (b.lastAction) lines.push(["Terakhir",b.lastAction]);
   $("detailTitle").textContent = b.code;
   $("detail").innerHTML = lines.map(([k,v]) => line(k,esc(v))).join("") +
+    (waiting(b) ? line("Jadwal spreadsheet",'<span id="sheetCheck">Memeriksa…</span>') : "") +
     (waiting(b) ? '<p>Cocokkan kode dan nomor pelanggan dengan chat WhatsApp. Slot masih terbuka sampai admin mengonfirmasi.</p>' : "") +
     (waiting(b) && !supervisor && b.roomId === "vip-switch" ?
       '<label class="field">Total sewa Nintendo Switch (Rp)<input id="switchTotal" type="number" min="1" max="10000000" required></label>' : "") +
@@ -281,6 +282,21 @@ function details(b) {
       `<button class="btn ${i ? "btn-ghost" : "btn-gradient"}" data-action="${key}">${label}</button>`
     ).join("") + "</div>";
   if (!dialog.open) dialog.showModal();
+  if (waiting(b)) inspectSheet(b);
+}
+async function inspectSheet(b) {
+  const target = $("sheetCheck");
+  if (!target) return;
+  try {
+    const [dates,slots] = await Promise.all([api.sheetDates(),api.schedule(b.date)]);
+    const sync = dates.find(d=>d.day===b.date);
+    const conflict = slots.some(s=>s.room===b.vipRoom && s.hour>=b.start && s.hour<b.start+b.duration);
+    target.textContent = conflict ? "Slot sudah terisi. Pilih jadwal lain bersama pelanggan." :
+      !sync || Date.now()-Date.parse(sync.synced)>600000 ? "Cek spreadsheet secara manual sebelum konfirmasi." :
+      "Tidak ada benturan saat sinkronisasi terakhir.";
+  } catch {
+    target.textContent = "Belum bisa diperiksa. Cek langsung dengan admin.";
+  }
 }
 async function operate(e) {
   const b = rows.find(item => item.code === selected);
@@ -346,6 +362,7 @@ async function refresh() {
   if (dialog.open) {
     const latest = list.find(b => b.code === selected);
     if (!latest || JSON.stringify(latest) !== openSnapshot) details(latest);
+    else if (waiting(latest)) inspectSheet(latest);
   }
   document.querySelector(".desk").hidden = false;
 }

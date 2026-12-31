@@ -13,3 +13,7 @@ verify_jwt = true
 [functions.wa-request]
 # Guest intake only. Checks publishable key, origin, limits and form data.
 verify_jwt = false
+
+[functions.sheet-sync]
+# Only the scheduled job's private key can claim an import.
+verify_jwt = false

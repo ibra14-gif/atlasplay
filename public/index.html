@@ -76,7 +76,8 @@
       <!-- LIVE: peta ketersediaan publik, tanpa data pemesan -->
       <section class="section" id="live">
         <div class="section-head">
-          <h2>Jadwal hari ini</h2>
+          <h2>Jadwal ruang VIP</h2>
+          <select id="scheduleDay" aria-label="Tanggal jadwal ruang VIP"><option value="">Hari ini</option></select>
           <p class="section-sub" id="liveNote" role="status">Memuat jadwal…</p>
         </div>
         <div class="slot-legend" aria-label="Keterangan warna slot">
@@ -166,6 +167,7 @@
             <div class="field">
               <label>Jam mulai <span class="hint-inline" id="slotInfo"></span></label>
               <div class="slots" id="slotGrid"><!-- diisi JS --></div>
+              <p class="hint" id="sheetHint"></p>
               <p class="hint" id="slotHint"></p>
             </div>
             <div class="wizard-foot">

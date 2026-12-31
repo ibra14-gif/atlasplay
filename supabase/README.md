@@ -55,7 +55,14 @@ Uji juga login dan logout dengan dua peran berbeda, sinkronisasi antarperangkat,
 
 ## Catatan migrasi dan SDK
 
-Migrasi awal menyediakan tujuh ruang VIP, enam tarif paket, dan dua belas game. Proyek produksi di Singapore juga menerima 26 jam terisi dari spreadsheet 28–29 Desember 2026 tanpa data pelanggan atau nilai transaksi. Perubahan spreadsheet berikutnya dan simulasi browser lama tidak disalin.
+Migrasi awal menyediakan tujuh ruang VIP, enam tarif paket, dan dua belas game. Proyek produksi di Singapore juga menerima 26 jam terisi dari spreadsheet 28–29 Desember 2026 tanpa data pelanggan atau nilai transaksi. Sinkronisasi berikutnya memakai [sheet-sync](functions/sheet-sync/index.ts) dan tabel privat `atlas.sheet_days`. Simulasi browser lama tidak diimpor.
+
+### Jadwal dari Google Sheets
+
+- Supabase Cron menjalankan `atlas.pull_sheet()` setiap tiga menit. Gunakan proyek dengan pg_cron dan pg_net. Di proyek baru, isi `atlas.sheet_config(workbook, endpoint)` dengan ID spreadsheet yang bisa dibaca oleh server dan URL fungsi sheet-sync. Kunci pemanggil dibuat oleh database. Untuk pindah file, ubah kolom `workbook` pada baris yang sama.
+- Nama tab harus memuat tanggal seperti `KAMIS 31/12`. A1 berisi tanggal lengkap seperti `KAMIS, 31 DESEMBER 2026`. Pertahankan dua blok VIP 7–9 dan VIP 10–13 dengan 17 baris jam mulai 09.00 sampai 01.00. Kolom status atau nama yang terisi menandakan jam terpakai. Kosongkan keduanya atau tandai batal untuk melepas jam.
+- Tab kemarin, hari ini dan mendatang diperiksa setiap siklus. Riwayat hingga 14 hari diperiksa ulang setiap jam. Hari yang formatnya gagal dibaca mempertahankan hasil terakhir. Hapus isi slot pada tab yang masih ada untuk membatalkan jadwal. Menghapus tab tidak menghapus hasil terakhir.
+- Data bergerak satu arah. Server menyimpan tanggal, waktu sinkronisasi dan pasangan nomor ruang dengan jam. Perubahan spreadsheet tidak mengubah status transaksi atau laporan pendapatan. Jalankan [sheet.sql](tests/sheet.sql) di database uji untuk memeriksa benturan dan pembatalan.
 
 Versi Supabase JS dikunci di [package-lock.json](../package-lock.json). Setelah memperbarui dependensi, salin `dist/umd/supabase.js` dan lisensi dari `node_modules/@supabase/supabase-js/` ke [public/vendor/supabase](../public/vendor/supabase/). Jalankan pengujian sebelum deployment.
 
